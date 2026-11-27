@@ -579,7 +579,7 @@
       <div class="panel-header">
         <div>
           <div class="eyebrow">Statistik Kuantitatif Terverifikasi</div>
-          <h3 style="font-size:22px;">📊 Simulasi Hasil &amp; Win Rate Sinyal Terkalibrasi</h3>
+          <h3 style="font-size:22px;">📊 Simulasi Hasil &amp; Akurasi Profit Sinyal Terkalibrasi</h3>
           <p>Data performa historis dari setup yang lolos Quality Gate (&ge; 75% Conviction), proteksi Anti-Spike, Anti-Fakeout, dan konfluensi Arah HTF.</p>
         </div>
         <div style="display:flex; gap:8px;">
@@ -591,9 +591,9 @@
       <!-- Big Metric Cards -->
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:20px;" id="statsBigCards">
         <div class="stat" style="border-radius:16px; border-left:4px solid var(--green);">
-          <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Win Rate Komposit</span>
+          <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Akurasi Profit (Win Rate)</span>
           <b style="font-size:28px; color:var(--green);" id="statWinRate">71.4%</b>
-          <span style="font-size:11px; color:#dff5fb;" id="statWinDetail">10 Win / 4 Loss</span>
+          <span style="font-size:11px; color:#dff5fb;" id="statWinDetail">10 Profit / 4 Loss</span>
         </div>
         <div class="stat" style="border-radius:16px; border-left:4px solid var(--aqua);">
           <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Profit Factor (PF)</span>
@@ -624,16 +624,16 @@
 
       <!-- Breakdown by Target Asset Table -->
       <div style="margin-top:16px;">
-        <h4 style="font:800 15px Manrope; color:#fff; margin-bottom:10px;">Rincian Performa &amp; Win Rate per Instrumen Target</h4>
+        <h4 style="font:800 15px Manrope; color:#fff; margin-bottom:10px;">Rincian Performa &amp; Akurasi Profit per Instrumen Target</h4>
         <div style="overflow-x:auto;">
           <table class="htf-table" style="font-size:12.5px;">
             <thead>
               <tr>
                 <th>Instrumen Target</th>
                 <th>Total Sinyal</th>
-                <th>Menang (TP2 / TP1+BE)</th>
-                <th>Kalah (SL Hit)</th>
-                <th>Win Rate</th>
+                <th>Profit (TP2 / TP1+BE)</th>
+                <th>Loss (SL Hit)</th>
+                <th>Akurasi Profit</th>
                 <th>Profit Factor</th>
                 <th>Net R Return</th>
               </tr>
@@ -1041,7 +1041,7 @@
 
       const s = data.summary;
       if ($('#statWinRate')) $('#statWinRate').textContent = `${s.win_rate}%`;
-      if ($('#statWinDetail')) $('#statWinDetail').textContent = `${s.wins} Win (TP2: ${s.tp2_hits}, TP1: ${s.tp1_be_hits}) / ${s.losses} Loss`;
+      if ($('#statWinDetail')) $('#statWinDetail').textContent = `${s.wins} Profit (TP2: ${s.tp2_hits}, TP1: ${s.tp1_be_hits}) / ${s.losses} Loss`;
       if ($('#statProfitFactor')) $('#statProfitFactor').textContent = s.profit_factor;
       if ($('#statNetR')) $('#statNetR').textContent = `${s.net_r >= 0 ? '+' : ''}${s.net_r.toFixed(2)}R`;
       if ($('#statTotalSignals')) $('#statTotalSignals').textContent = s.total_signals;

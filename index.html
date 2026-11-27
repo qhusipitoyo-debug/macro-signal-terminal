@@ -881,12 +881,15 @@
             </div>
 
             <div>
-              <div style="font-size:11px; color:var(--muted); margin-bottom:6px; font-weight:700;">Checklist Konfluensi 5-Faktor:</div>
+              <div style="font-size:11px; color:var(--aqua); margin-bottom:8px; font-weight:800; display:flex; justify-content:space-between; align-items:center;">
+                <span>🛡️ Proteksi Eksekusi &amp; Konfluensi HTF:</span>
+                <span style="font-size:10px; color:var(--green); font-weight:700;">Anti-Fakeout &amp; Anti-Spike ON</span>
+              </div>
               <div class="confluence-list">
                 ${confBadges}
               </div>
-              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; pt:8px; border-top:1px solid rgba(255,255,255,0.06);">
-                <span style="font-size:10px; color:var(--muted);">HTF: ${signal.htf.marketStructure}</span>
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:8px; border-top:1px solid rgba(255,255,255,0.06);">
+                <span style="font-size:10px; color:var(--muted);"><b style="color:#dff5fb;">Struktur HTF:</b> ${signal.htf.marketStructure}</span>
                 ${isLocked ? `<button class="btn-action" onclick="copySignalDetails('${assetKey}')">📋 Salin Parameter Sinyal</button>` : ''}
               </div>
             </div>

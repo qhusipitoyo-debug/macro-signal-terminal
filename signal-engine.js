@@ -377,7 +377,7 @@
   }
 
   /* ==========================================================================
-     7. VOLATILITY & ATR QUALITY GATE
+     7. VOLATILITY, SPIKE MONITOR & FAKEOUT GUARD
      ========================================================================== */
   function computeAtr(bars, period = 14) {
     if (!Array.isArray(bars) || bars.length < period + 1) return null;
@@ -394,6 +394,124 @@
     }
     const recent = trs.slice(-period);
     return recent.reduce((sum, v) => sum + v, 0) / period;
+  }
+
+  // Deteksi Lonjakan Harga Ekstrem (Spike Detection & Wick Rejection)
+  function detectPriceSpike(bars, livePrice = null, { lookback = 30 } = {}) {
+    const neutral = {
+      state: 'NORMAL',
+      isViolentSpike: false,
+      spikeZ: 0.8,
+      wickFadeRatio: 0,
+      label: 'Normal Volatility',
+      note: 'Pergerakan harga stabil dalam batas ATR normal'
+    };
+    if (!Array.isArray(bars) || bars.length < 15) return neutral;
+
+    const rows = bars.map(b => ({
+      o: Number(b.o), h: Number(b.h), l: Number(b.l), c: Number(b.c)
+    })).filter(b => b.o > 0 && b.h > 0 && b.l > 0 && b.c > 0);
+    if (rows.length < 15) return neutral;
+
+    const tail = rows.slice(-lookback);
+    const atr = computeAtr(tail, 14) || 1.0;
+    const lastBar = tail[tail.length - 1];
+    const barRange = lastBar.h - lastBar.l;
+
+    // Z-Score rentang bar terakhir terhadap ATR
+    const spikeZ = Math.round((barRange / Math.max(atr, 0.0001)) * 100) / 100;
+    
+    // Periksa wick rejection (penolakan sumbu panjang di pucuk / dasar)
+    const bodySize = Math.abs(lastBar.c - lastBar.o);
+    const upperWick = lastBar.h - Math.max(lastBar.o, lastBar.c);
+    const lowerWick = Math.min(lastBar.o, lastBar.c) - lastBar.l;
+    const maxWick = Math.max(upperWick, lowerWick);
+    const wickFadeRatio = barRange > 0 ? Math.round((maxWick / barRange) * 100) / 100 : 0;
+
+    const isViolentSpike = spikeZ >= 2.5 && wickFadeRatio < 0.40; // Lonjakan kencang tanpa wick
+    const isWickRejection = spikeZ >= 1.8 && wickFadeRatio >= 0.50; // Penolakan harga (fading)
+
+    let state = 'NORMAL';
+    let label = 'Volatilitas Normal';
+    let note = 'Harga bergerak dalam rentang rata-rata ATR.';
+
+    if (isViolentSpike) {
+      state = 'VIOLENT_SPIKE';
+      label = `Lonjakan Ekstrem (Z: ${spikeZ}x ATR)`;
+      note = 'Lonjakan impulsif tajam terdeteksi — tahan order instan, tunggu pullback.';
+    } else if (isWickRejection) {
+      state = 'SPIKE_FADED';
+      label = `Spike Faded (Rejection ${Math.round(wickFadeRatio * 100)}%)`;
+      note = 'Spike cepat terserap (wick rejection), mengonfirmasi reversal likuiditas.';
+    }
+
+    return {
+      state,
+      isViolentSpike,
+      isWickRejection,
+      spikeZ,
+      wickFadeRatio,
+      label,
+      note
+    };
+  }
+
+  // Deteksi Fakeout & Jebakan Likuiditas (Fakeout Guard & Liquidity Sweep)
+  function detectFakeout({
+    macroSurprise = null,
+    changePct = 0,
+    htf = null,
+    currentPrice = null,
+    keyLevels = null,
+    assetKey = ''
+  } = {}) {
+    let isFakeout = false;
+    let fakeoutType = 'NONE';
+    let reason = 'Aman: Tidak ada indikasi fakeout.';
+
+    // 1. Konflik Fundamental vs Pergerakan Harga (Macro Fakeout)
+    // Contoh: Rilis CPI hawkish (USD menguat), tapi harga justru pump sesaat lalu drop tajam
+    if (macroSurprise && macroSurprise.isMeaningful && macroSurprise.dir !== 0) {
+      const fundDir = macroSurprise.dir > 0 ? 'BULL' : 'BEAR';
+      const priceDir = changePct >= 0.3 ? 'BULL' : changePct <= -0.3 ? 'BEAR' : 'NEU';
+      
+      // Jika arah harga berlawanan dengan arah fundamental makro yang signifikan
+      if (priceDir !== 'NEU' && fundDir !== priceDir) {
+        // Pada instrumen tertentu (misal DXY vs Gold) periksa keterbalikan
+        if (assetKey === 'DXY' && fundDir === 'BULL' && priceDir === 'BEAR') {
+          isFakeout = true;
+          fakeoutType = 'MACRO_DIVERGENCE_FAKEOUT';
+          reason = 'Fakeout Makro: Kejutan data Hawkish namun harga bergerak Bearish (indikasi jebakan likuiditas).';
+        }
+      }
+    }
+
+    // 2. Konflik Struktur HTF (Counter-Trend Fakeout)
+    // Contoh: Muncul sinyal Buy di timeframe kecil, padahal D1 sedang Bearish kuat di bawah Resistance
+    if (htf && htf.isBearish && changePct > 0.8) {
+      isFakeout = true;
+      fakeoutType = 'HTF_COUNTER_FAKEOUT';
+      reason = 'Fakeout HTF: Kenaikan sesaat di TF kecil menabrak Bearish Order Block D1.';
+    } else if (htf && htf.isBullish && changePct < -0.8) {
+      isFakeout = true;
+      fakeoutType = 'HTF_COUNTER_FAKEOUT';
+      reason = 'Fakeout HTF: Penurunan sesaat di TF kecil tertahan di Demand Zone D1.';
+    }
+
+    // 3. Liquidity Sweep (Turtle Soup) di dekat Level Kunci
+    if (keyLevels && currentPrice) {
+      if (keyLevels.resistance && currentPrice > keyLevels.resistance && currentPrice < keyLevels.resistance * 1.003) {
+        fakeoutType = 'RESISTANCE_SWEEP_FAKEOUT';
+        reason = 'Jebakan Likuiditas: Penembusan palsu di atas Resistance (Liquidity Sweep).';
+      }
+    }
+
+    return {
+      isFakeout,
+      fakeoutType,
+      reason,
+      statusLabel: isFakeout ? 'FAKEOUT DETECTED' : 'FAKEOUT GUARD SAFE'
+    };
   }
 
   /* ==========================================================================
@@ -431,8 +549,17 @@
     const macroDir = macroSurprise ? macroSurprise.dir * (spec.macroBeta >= 0 ? 1 : -1) : 0;
     const macroStrength = macroSurprise ? macroSurprise.strength : 0.5;
 
-    // 5. ATR Volatility Gate
+    // 5. ATR Volatility, Spike Monitor & Fakeout Detection
     const atr5m = computeAtr(intradayBars, config.atrPeriod) || (px * 0.0035);
+    const spike = detectPriceSpike(intradayBars, px);
+    const fakeout = detectFakeout({
+      macroSurprise,
+      changePct,
+      htf,
+      currentPrice: px,
+      keyLevels: spec.htfKeyLevels,
+      assetKey
+    });
 
     // 6. Quantitative Confluence Scoring
     // Components: Macro (25%), Risk (25%), Anthropic (20%), HTF (30%)
@@ -485,8 +612,16 @@
     // Gate 1: Conviction Threshold Gate (>= 75%)
     if (convictionScore < config.minConviction) {
       filterReason = `Conviction ${convictionScore}% di bawah batas ambang terkalibrasi (${config.minConviction}%). Menunggu konfirmasi data lebih kuat.`;
-    } 
-    // Gate 2: HTF Strict Alignment Gate (No counter-trend trading)
+    }
+    // Gate 2: Spike Guard (Mencegah terjebak di spike liar yang belum retrace)
+    else if (spike.isViolentSpike) {
+      filterReason = `Filter Spike Aktif: Terdeteksi lonjakan harga impulsif abnormal (Z: ${spike.spikeZ}x ATR). Tahan order, hindari slippage.`;
+    }
+    // Gate 3: Fakeout Guard (Mencegah jebakan likuiditas dan konflik makro/HTF)
+    else if (fakeout.isFakeout) {
+      filterReason = `Filter Fakeout Aktif: ${fakeout.reason}`;
+    }
+    // Gate 4: HTF Strict Alignment Gate (No counter-trend trading)
     else if (config.requireHtfConfluence) {
       if (isCandidateBuy && htf.isBearish) {
         filterReason = `Konflik Struktur: Sinyal Buy dibatalkan karena bertentangan dengan Arah HTF Bearish.`;
@@ -566,6 +701,24 @@
     // 10. Confluence Checklist for Transparency & Verification
     const confluenceChecklist = [
       {
+        factor: 'Arah HTF (Daily / 4-Hour)',
+        status: htf.trend,
+        passed: isCandidateBuy ? htf.isBullish : isCandidateSell ? htf.isBearish : false,
+        note: `Struktur Market: ${htf.marketStructure} di atas Order Block ${htf.orderBlock}`
+      },
+      {
+        factor: 'Filter Jebakan (Anti-Fakeout)',
+        status: fakeout.isFakeout ? 'FAKEOUT' : 'TERPROTEKSI',
+        passed: !fakeout.isFakeout,
+        note: fakeout.reason
+      },
+      {
+        factor: 'Filter Lonjakan (Anti-Spike)',
+        status: spike.state === 'NORMAL' ? `AMAN (Z: ${spike.spikeZ}x)` : spike.label,
+        passed: !spike.isViolentSpike,
+        note: spike.note
+      },
+      {
         factor: 'Faktor Makro / Implied Rate',
         status: macroContr > 0 ? 'BULLISH' : macroContr < 0 ? 'BEARISH' : 'NEUTRAL',
         passed: isCandidateBuy ? macroContr >= 0 : isCandidateSell ? macroContr <= 0 : true,
@@ -582,18 +735,6 @@
         status: ipoItem.bias,
         passed: isCandidateBuy ? ipoContr >= 0 : isCandidateSell ? ipoContr <= 0 : true,
         note: `Sensitivitas Beta Anthropic (${spec.anthropicBeta}): ${ipoItem.bias}`
-      },
-      {
-        factor: 'Arah HTF (Daily / 4-Hour)',
-        status: htf.trend,
-        passed: isCandidateBuy ? htf.isBullish : isCandidateSell ? htf.isBearish : false,
-        note: `Struktur Market ${htf.marketStructure} di atas Order Block ${htf.orderBlock}`
-      },
-      {
-        factor: 'Filter Volatilitas & Noise ATR',
-        status: `ATR5m = ${atr5m.toFixed(spec.digits)}`,
-        passed: true,
-        note: 'Menghindari false breakout & slippage'
       }
     ];
 
@@ -611,6 +752,8 @@
       levels,
       expiration,
       htf,
+      spikeGuard: spike,
+      fakeoutGuard: fakeout,
       riskRegime: risk,
       anthropicImpact: ipoItem,
       confluenceChecklist,
@@ -632,6 +775,8 @@
     evaluateAnthropicIpoCatalyst,
     evaluateHtfStructure,
     computeAtr,
+    detectPriceSpike,
+    detectFakeout,
     generateCalibratedSignal
   };
 });

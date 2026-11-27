@@ -1,0 +1,89 @@
+{
+  "generatedAt": "2026-11-27T22:57:44.359Z",
+  "cnn": null,
+  "crypto": {
+    "score": 12,
+    "rating": "Extreme Fear"
+  },
+  "drivers": {
+    "yield": {
+      "tenYr": 4.935999870300293,
+      "tenYrChange1d": 1.8152,
+      "zNominal": -0.311,
+      "realTenYr": 2.79,
+      "realChange1d": 0.06,
+      "zReal": 0.351,
+      "date": "2026-11-27",
+      "source": "US Treasury (yield riil) · Yahoo ^TNX (nominal)"
+    },
+    "dxy": {
+      "price": 104.01399993896484,
+      "change1d": 0.3318,
+      "change5d": 0.1097,
+      "z": 1.138,
+      "date": "2026-11-27",
+      "source": "Yahoo DX-Y.NYB"
+    },
+    "fed": {
+      "impliedRate": 4.145,
+      "change1d": -0.002,
+      "z": 0.947,
+      "inflation": {
+        "cpi": {
+          "event": "Core CPI m/m",
+          "date": "2026-11-10T13:30:00.000Z",
+          "actual": 0.3,
+          "forecast": 0.2,
+          "surprise": 0.1
+        },
+        "pce": {
+          "event": "PCE Price Index MoM",
+          "date": "2026-11-25T13:30:00.000Z",
+          "actual": 0.3,
+          "forecast": 0.3,
+          "surprise": 0
+        },
+        "latest": {
+          "event": "PCE Price Index MoM",
+          "date": "2026-11-25T13:30:00.000Z",
+          "actual": 0.3,
+          "forecast": 0.3,
+          "surprise": 0
+        }
+      },
+      "date": "2026-11-27",
+      "source": "Yahoo ZQ=F (Fed funds futures) · Yahoo ^IRX (T-bill) · kalender CPI/PCE"
+    },
+    "flows": {
+      "etfChange1d": 2.0887,
+      "etfChange5d": -0.2473,
+      "spotChange5d": -0.4613,
+      "basis5d": 0.214,
+      "volumeRatio": 0.5655,
+      "sharesOutstanding": 1157650000,
+      "sharesAsOf": "Nov 25, 2026",
+      "sharesChange": null,
+      "flowPct": null,
+      "flowScore": null,
+      "centralBank": null,
+      "source": "Yahoo GLD/IAU/GC=F · iShares IAU"
+    }
+  },
+  "goldDrivers": {
+    "score": -19,
+    "label": "Bearish",
+    "parts": {
+      "yield": -1,
+      "dxy": -39,
+      "fed": -32,
+      "flows": -4
+    },
+    "weights": {
+      "yield": 0.3,
+      "dxy": 0.25,
+      "fed": 0.25,
+      "flows": 0.2
+    },
+    "missing": []
+  }
+}

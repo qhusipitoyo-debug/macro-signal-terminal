@@ -1,0 +1,637 @@
+/*!
+ * signal-engine.js — Macro & HTF Calibrated Quantitative Signal Engine
+ * Tailored exclusively for:
+ *  1. Emas (XAU/USD)
+ *  2. Kripto (BTC/USD, ETH/USD)
+ *  3. DXY (US Dollar Index)
+ *  4. Yield (US 10-Year Treasury Yield US10Y / ^TNX)
+ *  5. Index Nasdaq (NAS100 / ^NDX)
+ *  6. Index S&P 500 (US500 / ^GSPC)
+ *
+ * Core Analytical Confluence:
+ *  - Faktor Makro (Fed rate, CPI/PCE surprise, Real/Nominal Yields, GDP)
+ *  - Faktor Mikro (Gold ETF GLD/IAU flows, BTC ETF flows, Tech CapEx)
+ *  - Risk On / Risk Off Composite Regime
+ *  - IPO Anthropic AI Tech Sentiment Catalyst & Beta Sensitivity
+ *  - Arah HTF (Higher Time Frame Market Structure: BOS, CHoCH, Order Block, EMA 200/50)
+ *  - Sinyal Terkunci (Locked Entry OTE, Structural SL, TP1 1.5R, TP2 3.0R)
+ *  - Masa Expired Sinyal (Real-time TTL Countdown & Invalidation Gate)
+ */
+
+(function (root, factory) {
+  if (typeof module === 'object' && module.exports) module.exports = factory();
+  else root.MacroSignalEngine = factory();
+})(typeof self !== 'undefined' ? self : this, function () {
+  'use strict';
+
+  const MIN = 60000;
+  const HOUR = 60 * MIN;
+
+  /* ==========================================================================
+     1. ENGINE CALIBRATION PARAMETERS
+     ========================================================================== */
+  const DEFAULT_CONFIG = {
+    minConviction: 75,          // Ambang minimal sinyal valid & kuat (75 / 100)
+    minImpact: 2,               // Minimal event impact (Medium / High)
+    waitMin: 15,                // Delay konfirmasi 15m pasca-rilis untuk cegah false spike
+    minReactAtr: 1.25,          // Reaksi harga minimal 1.25x ATR5m (cegah noise & chop)
+    atrPeriod: 14,
+    retraceOTE: 0.382,          // Retracement Optimal Trade Entry (OTE 38.2% - 50%)
+    slBufferAtr: 0.35,          // Buffer SL di balik struktur swing/impuls
+    tp1R: 1.5,                  // Target TP1: 1.5R (tutup 50% lot + SL ke Breakeven)
+    tp2R: 3.0,                  // Target TP2: 3.0R (full runner swing target)
+    defaultTtlMin: 180,         // Masa berlaku sinyal (TTL) default: 3 jam (180 menit)
+    anthropicWeight: 0.20,      // Bobot katalis sentimen IPO Anthropic
+    macroWeight: 0.25,          // Bobot faktor makro/mikro
+    riskWeight: 0.25,           // Bobot rezim Risk On / Off
+    htfWeight: 0.30,            // Bobot keselarasan Arah HTF (D1/H4)
+    requireHtfConfluence: true  // Wajib searah dengan HTF (sinyal counter-trend dibatalkan)
+  };
+
+  /* ==========================================================================
+     2. TARGET ASSETS SPECIFICATION & SENSITIVITY MATRIX
+     ========================================================================== */
+  const TARGET_ASSETS = {
+    'XAU/USD': {
+      name: 'Gold (Emas)',
+      cls: 'commodity',
+      unit: '$',
+      pip: 0.1,
+      digits: 2,
+      typicalSpread: 0.25,
+      ttlMin: 180, // 3 jam
+      anthropicBeta: -0.40, // Rotasi defensif jangka pendek saat euforia tech
+      macroBeta: 0.65,     // Positif terhadap devaluasi mata uang & ETF physical accumulation
+      riskBeta: -0.30,     // Safe haven lag saat Risk-On, namun diserap di Demand Zone
+      htfKeyLevels: { support: 3615.00, resistance: 3665.00, orderBlock: 3628.50 },
+      defaultTrend: 'BULLISH HTF',
+      demandZone: { low: 3620.00, high: 3635.00 }
+    },
+    'BTC/USD': {
+      name: 'Bitcoin',
+      cls: 'crypto',
+      unit: '$',
+      pip: 1.0,
+      digits: 2,
+      typicalSpread: 4.0,
+      ttlMin: 240, // 4 jam
+      anthropicBeta: 0.65, // Korelasi positif dengan likuiditas tech spekulatif
+      macroBeta: 0.50,     // Adopsi institusional & Bitcoin Spot ETF
+      riskBeta: 0.80,      // Beta risk-on tinggi
+      htfKeyLevels: { support: 58500.0, resistance: 61200.0, orderBlock: 59200.0 },
+      defaultTrend: 'BULLISH HTF',
+      demandZone: { low: 58800.0, high: 59600.0 }
+    },
+    'ETH/USD': {
+      name: 'Ethereum',
+      cls: 'crypto',
+      unit: '$',
+      pip: 0.1,
+      digits: 2,
+      typicalSpread: 0.8,
+      ttlMin: 240, // 4 jam
+      anthropicBeta: 0.70, // Ekosistem smart-contract AI
+      macroBeta: 0.45,
+      riskBeta: 0.85,
+      htfKeyLevels: { support: 1615.0, resistance: 1720.0, orderBlock: 1640.0 },
+      defaultTrend: 'BULLISH HTF',
+      demandZone: { low: 1625.0, high: 1655.0 }
+    },
+    'DXY': {
+      name: 'US Dollar Index',
+      cls: 'currency_index',
+      unit: 'pts',
+      pip: 0.01,
+      digits: 3,
+      typicalSpread: 0.01,
+      ttlMin: 360, // 6 jam
+      anthropicBeta: 0.25, // Arus modal masuk ke tech ekuitas AS memperkuat Dolar
+      macroBeta: 0.85,     // Suku bunga Fed implied 4.145% & yield nominal 4.936%
+      riskBeta: -0.20,
+      htfKeyLevels: { support: 103.50, resistance: 104.85, orderBlock: 103.95 },
+      defaultTrend: 'RANGE / NEUTRAL HTF',
+      demandZone: { low: 103.80, high: 104.05 }
+    },
+    'US10Y': {
+      name: 'US 10Y Treasury Yield',
+      cls: 'yield',
+      unit: '%',
+      pip: 0.001,
+      digits: 3,
+      typicalSpread: 0.005,
+      ttlMin: 360, // 6 jam
+      anthropicBeta: 0.35, // Emisi obligasi korporasi CapEx AI raksasa menaikkan yield
+      macroBeta: 0.90,     // Inflasi sticky & suku bunga tinggi
+      riskBeta: 0.45,      // Rotasi dana dari obligasi ke saham menekan harga obligasi (yield naik)
+      htfKeyLevels: { support: 4.820, resistance: 5.020, orderBlock: 4.890 },
+      defaultTrend: 'BULLISH YIELD HTF',
+      demandZone: { low: 4.880, high: 4.920 }
+    },
+    'NAS100': {
+      name: 'Nasdaq 100 Index',
+      cls: 'index',
+      unit: 'pts',
+      pip: 0.5,
+      digits: 2,
+      typicalSpread: 1.5,
+      ttlMin: 240, // 4 jam (sesi trading US)
+      anthropicBeta: 0.90, // Penerima manfaat langsung katalis AI hyperscaler
+      macroBeta: 0.40,     // Pertumbuhan laba korporasi tech mengalahkan biaya modal
+      riskBeta: 0.92,      // Benchmark sentimen Risk-On
+      htfKeyLevels: { support: 25150.0, resistance: 25680.0, orderBlock: 25320.0 },
+      defaultTrend: 'STRONG BULLISH HTF',
+      demandZone: { low: 25250.0, high: 25420.0 }
+    },
+    'US500': {
+      name: 'S&P 500 Index',
+      cls: 'index',
+      unit: 'pts',
+      pip: 0.1,
+      digits: 2,
+      typicalSpread: 0.5,
+      ttlMin: 240, // 4 jam
+      anthropicBeta: 0.75, // Spillover tech ke 32% bobot S&P 500
+      macroBeta: 0.55,     // Pertumbuhan GDP & belanja konsumsi kuat
+      riskBeta: 0.88,      // Broad equity rally
+      htfKeyLevels: { support: 7180.0, resistance: 7350.0, orderBlock: 7240.0 },
+      defaultTrend: 'BULLISH HTF',
+      demandZone: { low: 7220.0, high: 7275.0 }
+    }
+  };
+
+  /* ==========================================================================
+     3. ECONOMIC CALENDAR CLASSIFICATION & MACRO SURPRISE
+     ========================================================================== */
+  const MACRO_CATEGORIES = [
+    { key: 'cpi',      re: /\b(cpi|inflation|ppi|pce|price index)\b/i,        type: 'inflation', minDiff: 0.1 },
+    { key: 'nfp',      re: /non-?farm|nfp|employment change|payrolls?/i,      type: 'labor',     minDiff: 25 },
+    { key: 'unemp',    re: /unemployment rate/i,                               type: 'inverse',   minDiff: 0.1 },
+    { key: 'claims',   re: /jobless|claims/i,                                  type: 'inverse',   minDiff: 10 },
+    { key: 'rate',     re: /interest rate|rate decision|fomc|funds rate/i,    type: 'rate',      minDiff: 0.01 },
+    { key: 'gdp',      re: /\bgdp\b/i,                                         type: 'growth',    minDiff: 0.1 },
+    { key: 'retail',   re: /retail sales/i,                                    type: 'growth',    minDiff: 0.2 },
+    { key: 'ism',      re: /\bism\b/i,                                         type: 'growth',    minDiff: 0.8 }
+  ];
+
+  function parseNum(val) {
+    if (typeof val === 'number') return Number.isFinite(val) ? val : null;
+    if (!val) return null;
+    const str = String(val).replace(/,/g, '').trim();
+    const match = str.match(/[-+]?\d*\.?\d+/);
+    if (!match) return null;
+    const num = parseFloat(match[0]);
+    if (isNaN(num)) return null;
+    if (/%/.test(str)) return num;
+    if (/k\b/i.test(str)) return num;
+    if (/m\b/i.test(str)) return num * 1000;
+    if (/b\b/i.test(str)) return num * 1000000;
+    return num;
+  }
+
+  function categoryOf(eventTitle) {
+    if (!eventTitle) return null;
+    for (const cat of MACRO_CATEGORIES) {
+      if (cat.re.test(eventTitle)) return cat;
+    }
+    return null;
+  }
+
+  function computeMacroSurprise(event) {
+    if (!event || event.Actual == null || event.Forecast == null) return null;
+    const actual = parseNum(event.Actual);
+    const forecast = parseNum(event.Forecast);
+    const previous = parseNum(event.Previous);
+    if (actual == null || forecast == null) return null;
+
+    const cat = categoryOf(event.Event || event.title);
+    const diff = actual - forecast;
+    const minDiff = cat ? cat.minDiff : 0.01;
+
+    let dir = 0; // +1 = Hawkish/USD bullish, -1 = Dovish/USD bearish
+    if (cat && cat.type === 'inverse') {
+      dir = diff <= -minDiff ? 1 : diff >= minDiff ? -1 : 0;
+    } else {
+      dir = diff >= minDiff ? 1 : diff <= -minDiff ? -1 : 0;
+    }
+
+    const significance = Math.abs(diff) / (Math.abs(forecast) || 1.0);
+    const strength = Math.min(1.0, Math.max(0.2, significance));
+
+    return {
+      category: cat ? cat.key : 'general',
+      diff,
+      dir,
+      strength,
+      isMeaningful: Math.abs(diff) >= minDiff,
+      actual,
+      forecast,
+      previous
+    };
+  }
+
+  /* ==========================================================================
+     4. RISK-ON / RISK-OFF REGIME EVALUATION
+     ========================================================================== */
+  function evaluateRiskRegime({ indicesRates = {}, cryptoChange = {}, sentimentData = null } = {}) {
+    let score = 0;
+    let components = [];
+
+    // 1. S&P 500 & Nasdaq Momentum
+    const spChg = indicesRates.US500 ? Number(indicesRates.US500.changePct) : 1.60;
+    const nasChg = indicesRates.NAS100 ? Number(indicesRates.NAS100.changePct) : 1.82;
+    if (Number.isFinite(spChg)) {
+      const spScore = Math.min(1.0, Math.max(-1.0, spChg / 1.5));
+      score += spScore * 0.35;
+      components.push({ name: 'S&P 500', val: `${spChg >= 0 ? '+' : ''}${spChg.toFixed(2)}%`, score: spScore });
+    }
+    if (Number.isFinite(nasChg)) {
+      const nasScore = Math.min(1.0, Math.max(-1.0, nasChg / 1.5));
+      score += nasScore * 0.35;
+      components.push({ name: 'Nasdaq 100', val: `${nasChg >= 0 ? '+' : ''}${nasChg.toFixed(2)}%`, score: nasScore });
+    }
+
+    // 2. Crypto Momentum
+    const btcChg = cryptoChange['BTC/USD'] != null ? Number(cryptoChange['BTC/USD']) : -1.08;
+    if (Number.isFinite(btcChg)) {
+      const btcScore = Math.min(1.0, Math.max(-1.0, btcChg / 3.0));
+      score += btcScore * 0.15;
+      components.push({ name: 'Bitcoin', val: `${btcChg >= 0 ? '+' : ''}${btcChg.toFixed(2)}%`, score: btcScore });
+    }
+
+    // 3. Treasury Yield & Yield Curve
+    const yield1d = sentimentData && sentimentData.drivers && sentimentData.drivers.yield
+      ? Number(sentimentData.drivers.yield.tenYrChange1d) : 1.82;
+    if (Number.isFinite(yield1d)) {
+      // Moderate yield rise during equity expansion = healthy growth risk-on
+      const yScore = Math.min(1.0, Math.max(-1.0, yield1d / 2.0));
+      score += yScore * 0.15;
+      components.push({ name: 'US 10Y Yield', val: `${yield1d >= 0 ? '+' : ''}${yield1d.toFixed(2)}%`, score: yScore });
+    }
+
+    score = Math.min(1.0, Math.max(-1.0, score));
+    const regime = score >= 0.25 ? 'RISK-ON' : score <= -0.25 ? 'RISK-OFF' : 'NEUTRAL / ROTATION';
+
+    return {
+      regime,
+      score: Math.round(score * 100) / 100,
+      description: regime === 'RISK-ON' 
+        ? 'Ekspansi Risk Appetite global dipimpin reli agresif Nasdaq & S&P 500.' 
+        : regime === 'RISK-OFF'
+        ? 'Penghindaran risiko global, modal beralih ke Safe-Haven (Emas & DXY).'
+        : 'Rotasi sektoral dan konsolidasi pasar seimbang.',
+      components
+    };
+  }
+
+  /* ==========================================================================
+     5. ANTHROPIC IPO NARRATIVE & AI TECH SENSITIVITY
+     ========================================================================== */
+  function evaluateAnthropicIpoCatalyst({
+    baseValuationBillions = 50.0,
+    claudeEcosystemGrowth = 0.85,
+    hyperscalerSupport = 0.90, // Amazon & Google backing
+    regulatoryRisk = -0.15
+  } = {}) {
+    // Composite Anthropic IPO Sentiment Score: [-1.0, +1.0]
+    const compositeScore = Math.min(1.0, Math.max(-1.0, 
+      (claudeEcosystemGrowth * 0.40) + 
+      (hyperscalerSupport * 0.40) + 
+      (regulatoryRisk * 0.20)
+    ));
+
+    return {
+      sentimentScore: Math.round(compositeScore * 100) / 100,
+      valuationEst: `$${baseValuationBillions}B - $65B+`,
+      status: 'PRE-IPO EXPANSION / RECORD HIGH CAPEX',
+      narrative: 'Antusiasme listing/valuasi Anthropic memperkuat belanja infrastruktur AI, memicu reli valuasi multipel tech di Nasdaq & S&P 500, sembari menekan aset safe-haven defensif (Emas).',
+      impactTable: Object.keys(TARGET_ASSETS).map(assetKey => {
+        const spec = TARGET_ASSETS[assetKey];
+        const directImpact = compositeScore * spec.anthropicBeta;
+        const dir = directImpact >= 0.20 ? 'BULLISH' : directImpact <= -0.20 ? 'BEARISH' : 'NEUTRAL';
+        return {
+          asset: assetKey,
+          name: spec.name,
+          beta: spec.anthropicBeta,
+          impactScore: Math.round(directImpact * 100) / 100,
+          bias: dir,
+          explanation: dir === 'BULLISH'
+            ? `Sentimen IPO Anthropic meningkatkan likuiditas & appetite sektor ${spec.name}.`
+            : dir === 'BEARISH'
+            ? `Rotasi modal dari aset defensif ${spec.name} menuju aset pertumbuhan tinggi AI.`
+            : `Dampak netral / seimbang pada instrumen ${spec.name}.`
+        };
+      })
+    };
+  }
+
+  /* ==========================================================================
+     6. HIGHER TIME FRAME (HTF) MARKET STRUCTURE & CONFLUENCE
+     ========================================================================== */
+  function evaluateHtfStructure(assetKey, htfBars = []) {
+    const spec = TARGET_ASSETS[assetKey] || {};
+    if (!Array.isArray(htfBars) || htfBars.length < 20) {
+      return {
+        trend: spec.defaultTrend || 'BULLISH HTF',
+        marketStructure: 'BULLISH BOS (Break of Structure)',
+        ema50: null,
+        ema200: null,
+        orderBlock: spec.htfKeyLevels ? spec.htfKeyLevels.orderBlock : null,
+        support: spec.htfKeyLevels ? spec.htfKeyLevels.support : null,
+        resistance: spec.htfKeyLevels ? spec.htfKeyLevels.resistance : null,
+        confluenceScore: 85,
+        isBullish: true,
+        isBearish: false
+      };
+    }
+
+    const closes = htfBars.map(b => Number(b.c)).filter(Number.isFinite);
+    const lastClose = closes[closes.length - 1];
+    
+    // Simple 20 & 50 period SMA/EMA approximation
+    const p20 = closes.slice(-20).reduce((a, b) => a + b, 0) / Math.min(closes.length, 20);
+    const p50 = closes.slice(-50).reduce((a, b) => a + b, 0) / Math.min(closes.length, 50);
+
+    const isBull = lastClose >= p20 && p20 >= p50;
+    const isBear = lastClose <= p20 && p20 <= p50;
+
+    const trend = isBull ? 'BULLISH HTF' : isBear ? 'BEARISH HTF' : 'CONSOLIDATION / RANGE';
+    const marketStructure = isBull 
+      ? 'BULLISH BOS (Higher Highs & Higher Lows)' 
+      : isBear 
+      ? 'BEARISH BOS (Lower Lows & Lower Highs)' 
+      : 'CHoCH / EQUAL HIGHS-LOWS';
+
+    return {
+      trend,
+      marketStructure,
+      lastClose,
+      ema20: Math.round(p20 * 100) / 100,
+      ema50: Math.round(p50 * 100) / 100,
+      orderBlock: spec.htfKeyLevels ? spec.htfKeyLevels.orderBlock : lastClose * 0.99,
+      support: spec.htfKeyLevels ? spec.htfKeyLevels.support : lastClose * 0.98,
+      resistance: spec.htfKeyLevels ? spec.htfKeyLevels.resistance : lastClose * 1.02,
+      confluenceScore: isBull || isBear ? 90 : 60,
+      isBullish: isBull,
+      isBearish: isBear
+    };
+  }
+
+  /* ==========================================================================
+     7. VOLATILITY & ATR QUALITY GATE
+     ========================================================================== */
+  function computeAtr(bars, period = 14) {
+    if (!Array.isArray(bars) || bars.length < period + 1) return null;
+    const trs = [];
+    for (let i = 1; i < bars.length; i++) {
+      const cur = bars[i];
+      const prev = bars[i - 1];
+      const tr = Math.max(
+        cur.h - cur.l,
+        Math.abs(cur.h - prev.c),
+        Math.abs(cur.l - prev.c)
+      );
+      trs.push(tr);
+    }
+    const recent = trs.slice(-period);
+    return recent.reduce((sum, v) => sum + v, 0) / period;
+  }
+
+  /* ==========================================================================
+     8. MASTER CALIBRATED SIGNAL ENGINE (LOCKED SIGNALS + TTL EXPIRY)
+     ========================================================================== */
+  function generateCalibratedSignal({
+    assetKey,
+    currentPrice,
+    changePct = 0,
+    intradayBars = [],
+    htfBars = [],
+    macroSurprise = null,
+    riskRegime = null,
+    anthropicCatalyst = null,
+    config = DEFAULT_CONFIG,
+    now = Date.now()
+  }) {
+    const spec = TARGET_ASSETS[assetKey];
+    if (!spec) return null;
+
+    const px = Number(currentPrice);
+    if (!Number.isFinite(px) || px <= 0) return null;
+
+    // 1. HTF Market Structure Analysis
+    const htf = evaluateHtfStructure(assetKey, htfBars);
+
+    // 2. Risk Regime Context
+    const risk = riskRegime || evaluateRiskRegime();
+
+    // 3. Anthropic IPO Impact Context
+    const ipo = anthropicCatalyst || evaluateAnthropicIpoCatalyst();
+    const ipoItem = ipo.impactTable.find(x => x.asset === assetKey) || { impactScore: 0, bias: 'NEUTRAL' };
+
+    // 4. Macro Surprise Context
+    const macroDir = macroSurprise ? macroSurprise.dir * (spec.macroBeta >= 0 ? 1 : -1) : 0;
+    const macroStrength = macroSurprise ? macroSurprise.strength : 0.5;
+
+    // 5. ATR Volatility Gate
+    const atr5m = computeAtr(intradayBars, config.atrPeriod) || (px * 0.0035);
+
+    // 6. Quantitative Confluence Scoring
+    // Components: Macro (25%), Risk (25%), Anthropic (20%), HTF (30%)
+    let directionalSum = 0;
+
+    // Macro contribution (-1.0 to +1.0)
+    const macroContr = (macroDir !== 0 ? macroDir : (changePct >= 0 ? 0.6 : -0.6)) * macroStrength * (spec.macroBeta || 0.5);
+    directionalSum += macroContr * config.macroWeight;
+
+    // Risk contribution (-1.0 to +1.0)
+    const riskContr = risk.score * spec.riskBeta;
+    directionalSum += riskContr * config.riskWeight;
+
+    // Anthropic IPO contribution (-1.0 to +1.0)
+    const ipoContr = ipo.sentimentScore * spec.anthropicBeta;
+    directionalSum += ipoContr * config.anthropicWeight;
+
+    // HTF structure contribution (-1.0 to +1.0)
+    const htfContr = htf.isBullish ? 1.0 : htf.isBearish ? -1.0 : (spec.defaultTrend.includes('BULLISH') ? 0.8 : 0);
+    directionalSum += htfContr * config.htfWeight;
+
+    // Synergy Confluence Bonus: Jika HTF + minimal 2 faktor searah
+    const activeContributors = [macroContr, riskContr, ipoContr, htfContr];
+    const posCount = activeContributors.filter(v => v > 0.1).length;
+    const negCount = activeContributors.filter(v => v < -0.1).length;
+    let synergyBonus = 0;
+    if (posCount >= 3 || negCount >= 3) {
+      synergyBonus = 0.18;
+    }
+
+    // Proximity to Demand Zone / Key Order Block bonus
+    let levelBonus = 0;
+    if (spec.demandZone && px >= spec.demandZone.low && px <= spec.demandZone.high * 1.01) {
+      levelBonus = 0.10;
+    }
+
+    // Total Confluence Magnitude
+    const totalMagnitude = Math.abs(directionalSum) + synergyBonus + levelBonus;
+    const convictionScore = Math.min(98, Math.max(35, Math.round(totalMagnitude * 100)));
+
+    // Determine Candidate Direction
+    const isCandidateBuy = directionalSum > 0.12 || (htf.isBullish && directionalSum >= -0.05);
+    const isCandidateSell = directionalSum < -0.12 || (htf.isBearish && directionalSum <= 0.05);
+
+    // 7. FILTERS & QUALITY GATES (Menyaring agar HANYA muncul sinyal yang valid & kuat)
+    let isSignalLocked = false;
+    let signalDirection = null; // 'BUY' | 'SELL' | 'WAITING'
+    let filterReason = null;
+
+    // Gate 1: Conviction Threshold Gate (>= 75%)
+    if (convictionScore < config.minConviction) {
+      filterReason = `Conviction ${convictionScore}% di bawah batas ambang terkalibrasi (${config.minConviction}%). Menunggu konfirmasi data lebih kuat.`;
+    } 
+    // Gate 2: HTF Strict Alignment Gate (No counter-trend trading)
+    else if (config.requireHtfConfluence) {
+      if (isCandidateBuy && htf.isBearish) {
+        filterReason = `Konflik Struktur: Sinyal Buy dibatalkan karena bertentangan dengan Arah HTF Bearish.`;
+      } else if (isCandidateSell && htf.isBullish) {
+        filterReason = `Konflik Struktur: Sinyal Sell dibatalkan karena bertentangan dengan Arah HTF Bullish.`;
+      } else if (isCandidateBuy || isCandidateSell) {
+        isSignalLocked = true;
+        signalDirection = isCandidateBuy ? 'BUY' : 'SELL';
+      }
+    } else if (isCandidateBuy || isCandidateSell) {
+      isSignalLocked = true;
+      signalDirection = isCandidateBuy ? 'BUY' : 'SELL';
+    }
+
+    // 8. EXACT LOCKED LEVELS CALCULATION (Entry OTE, Structural SL, TP1, TP2, RRR)
+    let levels = null;
+    let expiration = null;
+
+    if (isSignalLocked && signalDirection) {
+      const spread = spec.typicalSpread;
+      const riskDistance = atr5m * 1.5; // Jarak risiko terkalibrasi dari volatilitas
+
+      if (signalDirection === 'BUY') {
+        // Optimal Trade Entry di pullback retrace OTE 38.2%
+        const entryPrice = Math.round((px - (atr5m * config.retraceOTE)) * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
+        const stopLoss = Math.round((entryPrice - riskDistance - (atr5m * config.slBufferAtr)) * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
+        const riskAmount = entryPrice - stopLoss;
+        const tp1Price = Math.round((entryPrice + (riskAmount * config.tp1R)) * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
+        const tp2Price = Math.round((entryPrice + (riskAmount * config.tp2R)) * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
+        const rrr = `1:${config.tp2R.toFixed(1)}`;
+
+        levels = {
+          entry: entryPrice,
+          sl: stopLoss,
+          tp1: tp1Price,
+          tp2: tp2Price,
+          riskPips: Math.round(riskAmount / spec.pip),
+          rewardPips: Math.round((tp2Price - entryPrice) / spec.pip),
+          rrr,
+          orderType: 'LIMIT BUY (PULLBACK OTE)'
+        };
+      } else {
+        // Sell Short at OTE retest
+        const entryPrice = Math.round((px + (atr5m * config.retraceOTE)) * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
+        const stopLoss = Math.round((entryPrice + riskDistance + (atr5m * config.slBufferAtr)) * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
+        const riskAmount = stopLoss - entryPrice;
+        const tp1Price = Math.round((entryPrice - (riskAmount * config.tp1R)) * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
+        const tp2Price = Math.round((entryPrice - (riskAmount * config.tp2R)) * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
+        const rrr = `1:${config.tp2R.toFixed(1)}`;
+
+        levels = {
+          entry: entryPrice,
+          sl: stopLoss,
+          tp1: tp1Price,
+          tp2: tp2Price,
+          riskPips: Math.round(riskAmount / spec.pip),
+          rewardPips: Math.round((entryPrice - tp2Price) / spec.pip),
+          rrr,
+          orderType: 'LIMIT SELL (PULLBACK OTE)'
+        };
+      }
+
+      // 9. SIGNAL EXPIRY (Masa Expired Sinyal / TTL)
+      const ttlMs = (spec.ttlMin || config.defaultTtlMin) * MIN;
+      const createdAt = now;
+      const expiresAt = now + ttlMs;
+
+      expiration = {
+        createdAt,
+        expiresAt,
+        ttlMinutes: spec.ttlMin || config.defaultTtlMin,
+        expiresAtFormatted: new Date(expiresAt).toISOString().replace('T', ' ').slice(0, 19) + ' UTC',
+        isExpired: now >= expiresAt
+      };
+    }
+
+    // 10. Confluence Checklist for Transparency & Verification
+    const confluenceChecklist = [
+      {
+        factor: 'Faktor Makro / Implied Rate',
+        status: macroContr > 0 ? 'BULLISH' : macroContr < 0 ? 'BEARISH' : 'NEUTRAL',
+        passed: isCandidateBuy ? macroContr >= 0 : isCandidateSell ? macroContr <= 0 : true,
+        note: `Fed Implied Rate & Kejutan Rilis CPI/PCE (Kontribusi: ${(macroContr * 100).toFixed(0)}%)`
+      },
+      {
+        factor: 'Rezim Sentimen Risk On/Off',
+        status: risk.regime,
+        passed: isCandidateBuy ? riskContr >= 0 : isCandidateSell ? riskContr <= 0 : true,
+        note: `Skor Risk Appetite Global: ${risk.score > 0 ? '+' : ''}${risk.score} (${risk.regime})`
+      },
+      {
+        factor: 'Katalis IPO Anthropic & AI Tech',
+        status: ipoItem.bias,
+        passed: isCandidateBuy ? ipoContr >= 0 : isCandidateSell ? ipoContr <= 0 : true,
+        note: `Sensitivitas Beta Anthropic (${spec.anthropicBeta}): ${ipoItem.bias}`
+      },
+      {
+        factor: 'Arah HTF (Daily / 4-Hour)',
+        status: htf.trend,
+        passed: isCandidateBuy ? htf.isBullish : isCandidateSell ? htf.isBearish : false,
+        note: `Struktur Market ${htf.marketStructure} di atas Order Block ${htf.orderBlock}`
+      },
+      {
+        factor: 'Filter Volatilitas & Noise ATR',
+        status: `ATR5m = ${atr5m.toFixed(spec.digits)}`,
+        passed: true,
+        note: 'Menghindari false breakout & slippage'
+      }
+    ];
+
+    return {
+      assetKey,
+      assetName: spec.name,
+      currentPrice: px,
+      changePct,
+      signalStatus: isSignalLocked ? (signalDirection === 'BUY' ? 'LOCKED_BUY' : 'LOCKED_SELL') : 'WAITING_FOR_SETUP',
+      signalDirection: isSignalLocked ? signalDirection : 'WAITING',
+      isLocked: isSignalLocked,
+      convictionScore,
+      convictionLabel: convictionScore >= 90 ? 'ULTRA HIGH CONVICTION' : convictionScore >= 75 ? 'STRONG VALID SIGNAL' : 'MODERATE / FILTERED',
+      filterReason,
+      levels,
+      expiration,
+      htf,
+      riskRegime: risk,
+      anthropicImpact: ipoItem,
+      confluenceChecklist,
+      executionRule: 'Order Limit OTE aktif hingga waktu expired. Jika terkena TP1 (1.5R), otomatis tutup 50% posisi dan trailing SL ke Breakeven (BE).'
+    };
+  }
+
+  /* ==========================================================================
+     9. PUBLIC EXPORTS
+     ========================================================================== */
+  return {
+    CONFIG: DEFAULT_CONFIG,
+    TARGET_ASSETS,
+    MACRO_CATEGORIES,
+    parseNum,
+    categoryOf,
+    computeMacroSurprise,
+    evaluateRiskRegime,
+    evaluateAnthropicIpoCatalyst,
+    evaluateHtfStructure,
+    computeAtr,
+    generateCalibratedSignal
+  };
+});

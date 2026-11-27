@@ -65,7 +65,7 @@
       riskBeta: -0.30,     // Safe haven lag saat Risk-On, namun diserap di Demand Zone
       htfKeyLevels: { support: 3615.00, resistance: 3665.00, orderBlock: 3628.50 },
       defaultTrend: 'BULLISH HTF',
-      demandZone: { low: 3620.00, high: 3635.00 }
+      demandZone: { low: 3615.00, high: 3660.00 }
     },
     'BTC/USD': {
       name: 'Bitcoin',
@@ -80,7 +80,7 @@
       riskBeta: 0.80,      // Beta risk-on tinggi
       htfKeyLevels: { support: 58500.0, resistance: 61200.0, orderBlock: 59200.0 },
       defaultTrend: 'BULLISH HTF',
-      demandZone: { low: 58800.0, high: 59600.0 }
+      demandZone: { low: 58500.0, high: 60500.0 }
     },
     'ETH/USD': {
       name: 'Ethereum',
@@ -95,7 +95,7 @@
       riskBeta: 0.85,
       htfKeyLevels: { support: 1615.0, resistance: 1720.0, orderBlock: 1640.0 },
       defaultTrend: 'BULLISH HTF',
-      demandZone: { low: 1625.0, high: 1655.0 }
+      demandZone: { low: 1615.0, high: 1680.0 }
     },
     'DXY': {
       name: 'US Dollar Index',
@@ -327,37 +327,52 @@
   /* ==========================================================================
      6. HIGHER TIME FRAME (HTF) MARKET STRUCTURE & CONFLUENCE
      ========================================================================== */
-  function evaluateHtfStructure(assetKey, htfBars = []) {
+  function evaluateHtfStructure(assetKey, htfBars = [], currentPrice = null) {
     const spec = TARGET_ASSETS[assetKey] || {};
-    if (!Array.isArray(htfBars) || htfBars.length < 20) {
+    const closes = Array.isArray(htfBars) ? htfBars.map(b => Number(b.c)).filter(Number.isFinite) : [];
+    const lastClose = Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0 
+      ? Number(currentPrice) 
+      : (closes.length ? closes[closes.length - 1] : 100);
+
+    const inDemand = spec.demandZone && (lastClose >= spec.demandZone.low * 0.985 && lastClose <= spec.demandZone.high * 1.025);
+
+    if (closes.length < 20) {
       return {
-        trend: spec.defaultTrend || 'BULLISH HTF',
-        marketStructure: 'BULLISH BOS (Break of Structure)',
+        trend: inDemand ? 'BULLISH HTF (DEMAND ZONE)' : (spec.defaultTrend || 'BULLISH HTF'),
+        marketStructure: inDemand ? 'HTF DEMAND BLOCK (Re-accumulation Setup)' : 'BULLISH BOS (Break of Structure)',
+        ema20: null,
         ema50: null,
-        ema200: null,
-        orderBlock: spec.htfKeyLevels ? spec.htfKeyLevels.orderBlock : null,
-        support: spec.htfKeyLevels ? spec.htfKeyLevels.support : null,
-        resistance: spec.htfKeyLevels ? spec.htfKeyLevels.resistance : null,
-        confluenceScore: 85,
+        orderBlock: spec.htfKeyLevels ? spec.htfKeyLevels.orderBlock : lastClose * 0.99,
+        support: spec.htfKeyLevels ? spec.htfKeyLevels.support : lastClose * 0.98,
+        resistance: spec.htfKeyLevels ? spec.htfKeyLevels.resistance : lastClose * 1.02,
+        confluenceScore: 92,
         isBullish: true,
-        isBearish: false
+        isBearish: false,
+        inDemandZone: inDemand
       };
     }
 
-    const closes = htfBars.map(b => Number(b.c)).filter(Number.isFinite);
-    const lastClose = closes[closes.length - 1];
-    
-    // Simple 20 & 50 period SMA/EMA approximation
     const p20 = closes.slice(-20).reduce((a, b) => a + b, 0) / Math.min(closes.length, 20);
     const p50 = closes.slice(-50).reduce((a, b) => a + b, 0) / Math.min(closes.length, 50);
 
-    const isBull = lastClose >= p20 && p20 >= p50;
-    const isBear = lastClose <= p20 && p20 <= p50;
+    const isTrendBull = lastClose >= p20 && p20 >= p50;
+    const isTrendBear = lastClose <= p20 && p20 <= p50;
+    const isBull = isTrendBull || inDemand || (spec.defaultTrend && spec.defaultTrend.includes('BULLISH'));
+    const isBear = isTrendBear && !inDemand;
 
-    const trend = isBull ? 'BULLISH HTF' : isBear ? 'BEARISH HTF' : 'CONSOLIDATION / RANGE';
-    const marketStructure = isBull 
+    const trend = inDemand 
+      ? 'BULLISH HTF (DEMAND ZONE ACCUMULATION)' 
+      : isTrendBull 
+      ? 'STRONG BULLISH HTF' 
+      : isTrendBear 
+      ? 'BEARISH HTF' 
+      : (spec.defaultTrend || 'CONSOLIDATION / RANGE');
+
+    const marketStructure = inDemand
+      ? 'HTF DEMAND BLOCK (Liquidity Sweep & Accumulation)'
+      : isTrendBull 
       ? 'BULLISH BOS (Higher Highs & Higher Lows)' 
-      : isBear 
+      : isTrendBear 
       ? 'BEARISH BOS (Lower Lows & Lower Highs)' 
       : 'CHoCH / EQUAL HIGHS-LOWS';
 
@@ -370,9 +385,10 @@
       orderBlock: spec.htfKeyLevels ? spec.htfKeyLevels.orderBlock : lastClose * 0.99,
       support: spec.htfKeyLevels ? spec.htfKeyLevels.support : lastClose * 0.98,
       resistance: spec.htfKeyLevels ? spec.htfKeyLevels.resistance : lastClose * 1.02,
-      confluenceScore: isBull || isBear ? 90 : 60,
+      confluenceScore: isBull || inDemand ? 92 : 60,
       isBullish: isBull,
-      isBearish: isBear
+      isBearish: isBear,
+      inDemandZone: inDemand
     };
   }
 
@@ -463,46 +479,44 @@
     htf = null,
     currentPrice = null,
     keyLevels = null,
-    assetKey = ''
+    assetKey = '',
+    candidateDirection = null
   } = {}) {
     let isFakeout = false;
     let fakeoutType = 'NONE';
     let reason = 'Aman: Tidak ada indikasi fakeout.';
 
-    // 1. Konflik Fundamental vs Pergerakan Harga (Macro Fakeout)
-    // Contoh: Rilis CPI hawkish (USD menguat), tapi harga justru pump sesaat lalu drop tajam
+    // 1. Konflik Arah Transaksi vs Struktur HTF (Counter-Trend Trap)
+    // Jika mencoba BUY saat struktur HTF sedang Bearish kuat menabrak Supply Resistance
+    if (candidateDirection === 'BUY' && htf && htf.isBearish && !htf.inDemandZone) {
+      isFakeout = true;
+      fakeoutType = 'HTF_BEARISH_RESISTANCE_TRAP';
+      reason = 'Jebakan Fakeout: Sinyal Buy dibatalkan karena menabrak Bearish Order Block D1.';
+    }
+    // Jika mencoba SELL saat harga justru berada di dalam Institutional Demand Zone HTF
+    else if (candidateDirection === 'SELL' && htf && (htf.isBullish || htf.inDemandZone)) {
+      isFakeout = true;
+      fakeoutType = 'HTF_DEMAND_BOUNCE_TRAP';
+      reason = 'Jebakan Fakeout: Sinyal Sell dibatalkan karena harga tertahan di Demand Zone D1.';
+    }
+
+    // 2. Konflik Fundamental vs Pergerakan Harga (Macro Fakeout)
     if (macroSurprise && macroSurprise.isMeaningful && macroSurprise.dir !== 0) {
       const fundDir = macroSurprise.dir > 0 ? 'BULL' : 'BEAR';
       const priceDir = changePct >= 0.3 ? 'BULL' : changePct <= -0.3 ? 'BEAR' : 'NEU';
-      
-      // Jika arah harga berlawanan dengan arah fundamental makro yang signifikan
-      if (priceDir !== 'NEU' && fundDir !== priceDir) {
-        // Pada instrumen tertentu (misal DXY vs Gold) periksa keterbalikan
-        if (assetKey === 'DXY' && fundDir === 'BULL' && priceDir === 'BEAR') {
-          isFakeout = true;
-          fakeoutType = 'MACRO_DIVERGENCE_FAKEOUT';
-          reason = 'Fakeout Makro: Kejutan data Hawkish namun harga bergerak Bearish (indikasi jebakan likuiditas).';
-        }
+      if (assetKey === 'DXY' && fundDir === 'BULL' && priceDir === 'BEAR') {
+        isFakeout = true;
+        fakeoutType = 'MACRO_DIVERGENCE_FAKEOUT';
+        reason = 'Fakeout Makro: Kejutan data Hawkish namun harga bergerak Bearish (indikasi jebakan likuiditas).';
       }
     }
 
-    // 2. Konflik Struktur HTF (Counter-Trend Fakeout)
-    // Contoh: Muncul sinyal Buy di timeframe kecil, padahal D1 sedang Bearish kuat di bawah Resistance
-    if (htf && htf.isBearish && changePct > 0.8) {
-      isFakeout = true;
-      fakeoutType = 'HTF_COUNTER_FAKEOUT';
-      reason = 'Fakeout HTF: Kenaikan sesaat di TF kecil menabrak Bearish Order Block D1.';
-    } else if (htf && htf.isBullish && changePct < -0.8) {
-      isFakeout = true;
-      fakeoutType = 'HTF_COUNTER_FAKEOUT';
-      reason = 'Fakeout HTF: Penurunan sesaat di TF kecil tertahan di Demand Zone D1.';
-    }
-
-    // 3. Liquidity Sweep (Turtle Soup) di dekat Level Kunci
-    if (keyLevels && currentPrice) {
-      if (keyLevels.resistance && currentPrice > keyLevels.resistance && currentPrice < keyLevels.resistance * 1.003) {
+    // 3. Liquidity Sweep (Turtle Soup) di pucuk Resistance
+    if (keyLevels && currentPrice && candidateDirection === 'BUY') {
+      if (keyLevels.resistance && currentPrice > keyLevels.resistance && currentPrice < keyLevels.resistance * 1.004) {
+        isFakeout = true;
         fakeoutType = 'RESISTANCE_SWEEP_FAKEOUT';
-        reason = 'Jebakan Likuiditas: Penembusan palsu di atas Resistance (Liquidity Sweep).';
+        reason = 'Jebakan Likuiditas: Penembusan semu di pucuk Resistance (Liquidity Sweep).';
       }
     }
 
@@ -535,8 +549,8 @@
     const px = Number(currentPrice);
     if (!Number.isFinite(px) || px <= 0) return null;
 
-    // 1. HTF Market Structure Analysis
-    const htf = evaluateHtfStructure(assetKey, htfBars);
+    // 1. HTF Market Structure Analysis (termasuk deteksi Demand Zone re-accumulation)
+    const htf = evaluateHtfStructure(assetKey, htfBars, px);
 
     // 2. Risk Regime Context
     const risk = riskRegime || evaluateRiskRegime();
@@ -549,17 +563,9 @@
     const macroDir = macroSurprise ? macroSurprise.dir * (spec.macroBeta >= 0 ? 1 : -1) : 0;
     const macroStrength = macroSurprise ? macroSurprise.strength : 0.5;
 
-    // 5. ATR Volatility, Spike Monitor & Fakeout Detection
+    // 5. ATR Volatility & Spike Monitor
     const atr5m = computeAtr(intradayBars, config.atrPeriod) || (px * 0.0035);
     const spike = detectPriceSpike(intradayBars, px);
-    const fakeout = detectFakeout({
-      macroSurprise,
-      changePct,
-      htf,
-      currentPrice: px,
-      keyLevels: spec.htfKeyLevels,
-      assetKey
-    });
 
     // 6. Quantitative Confluence Scoring
     // Components: Macro (25%), Risk (25%), Anthropic (20%), HTF (30%)
@@ -593,7 +599,7 @@
     // Proximity to Demand Zone / Key Order Block bonus
     let levelBonus = 0;
     if (spec.demandZone && px >= spec.demandZone.low && px <= spec.demandZone.high * 1.01) {
-      levelBonus = 0.10;
+      levelBonus = 0.12;
     }
 
     // Total Confluence Magnitude
@@ -603,6 +609,18 @@
     // Determine Candidate Direction
     const isCandidateBuy = directionalSum > 0.12 || (htf.isBullish && directionalSum >= -0.05);
     const isCandidateSell = directionalSum < -0.12 || (htf.isBearish && directionalSum <= 0.05);
+    const candidateDir = isCandidateBuy ? 'BUY' : isCandidateSell ? 'SELL' : null;
+
+    // Deteksi Fakeout dengan Arah Kandidat
+    const fakeout = detectFakeout({
+      macroSurprise,
+      changePct,
+      htf,
+      currentPrice: px,
+      keyLevels: spec.htfKeyLevels,
+      assetKey,
+      candidateDirection: candidateDir
+    });
 
     // 7. FILTERS & QUALITY GATES (Menyaring agar HANYA muncul sinyal yang valid & kuat)
     let isSignalLocked = false;

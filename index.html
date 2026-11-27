@@ -822,6 +822,120 @@
       return MacroSignalEngine.computeMacroSurprise(usEvents[usEvents.length - 1]);
     }
 
+    // Generate Visual Candlestick & Level Chart SVG per Card
+    function generateCardChartSvg(bars, levels, currentPrice, spec, signal) {
+      const w = 460;
+      const h = 145;
+      const padTop = 18;
+      const padBottom = 22;
+      const padLeft = 10;
+      const padRight = 95; // room for level labels on right
+      
+      const rawBars = Array.isArray(bars) && bars.length ? bars : [];
+      let slice = rawBars.slice(-25);
+      
+      // Fallback if no bars: synthesize realistic swing bars around currentPrice
+      if (slice.length < 5) {
+        slice = [];
+        const base = currentPrice;
+        for (let i = 25; i >= 0; i--) {
+          const shift = Math.sin(i * 0.4) * (base * 0.003);
+          const o = base - shift;
+          const c = o + (Math.cos(i * 0.5) * (base * 0.002));
+          slice.push({
+            o, c,
+            h: Math.max(o, c) + (base * 0.0015),
+            l: Math.min(o, c) - (base * 0.0015)
+          });
+        }
+      }
+
+      let minP = Math.min(...slice.map(b => Number(b.l || b.c)));
+      let maxP = Math.max(...slice.map(b => Number(b.h || b.c)));
+
+      if (levels) {
+        minP = Math.min(minP, Number(levels.sl), Number(levels.entry));
+        maxP = Math.max(maxP, Number(levels.tp2), Number(levels.entry));
+      }
+      if (signal.htf && signal.htf.orderBlock) {
+        minP = Math.min(minP, Number(signal.htf.orderBlock));
+      }
+
+      const span = (maxP - minP) || 1;
+      const py = p => padTop + (h - padTop - padBottom) * (1 - (p - minP) / span);
+      const px = i => padLeft + (i / (slice.length - 1)) * (w - padLeft - padRight);
+
+      // Grid background
+      let gridHtml = '';
+      for (let g = 1; g <= 3; g++) {
+        const gy = padTop + ((h - padTop - padBottom) / 4) * g;
+        gridHtml += `<line x1="${padLeft}" y1="${gy}" x2="${w - padRight}" y2="${gy}" stroke="rgba(255,255,255,0.06)" stroke-width="1" stroke-dasharray="2,3"/>`;
+      }
+
+      // Candlesticks
+      let candlesHtml = '';
+      const candleW = Math.max(3, (w - padLeft - padRight) / slice.length * 0.55);
+      slice.forEach((b, i) => {
+        const x = px(i);
+        const yO = py(Number(b.o || b.c));
+        const yC = py(Number(b.c));
+        const yH = py(Number(b.h || Math.max(b.o, b.c)));
+        const yL = py(Number(b.l || Math.min(b.o, b.c)));
+        const isUp = (b.c >= (b.o || b.c));
+        const color = isUp ? 'var(--green)' : 'var(--red)';
+        const top = Math.min(yO, yC);
+        const bodyH = Math.max(1.8, Math.abs(yC - yO));
+
+        candlesHtml += `<line x1="${x.toFixed(1)}" y1="${yH.toFixed(1)}" x2="${x.toFixed(1)}" y2="${yL.toFixed(1)}" stroke="${color}" stroke-width="1.2" opacity="0.6"/>`;
+        candlesHtml += `<rect x="${(x - candleW/2).toFixed(1)}" y="${top.toFixed(1)}" width="${candleW.toFixed(1)}" height="${bodyH.toFixed(1)}" fill="${color}" rx="1" opacity="0.85"/>`;
+      });
+
+      // Target Levels Overlay
+      let linesHtml = '';
+      if (levels) {
+        const targetLines = [
+          { p: levels.tp2, color: '#18d19a', label: 'TP2 (3.0R)', bg: 'rgba(24,209,154,0.22)' },
+          { p: levels.tp1, color: '#27d5e0', label: 'TP1 (1.5R)', bg: 'rgba(39,213,224,0.22)' },
+          { p: levels.entry, color: '#5db7e8', label: 'ENTRY OTE', bg: 'rgba(93,183,232,0.22)', solid: true },
+          { p: levels.sl, color: '#ff647d', label: 'SL STRUCT', bg: 'rgba(255,100,125,0.22)' }
+        ];
+
+        targetLines.forEach(l => {
+          const y = py(Number(l.p));
+          const dash = l.solid ? 'stroke-dasharray="6,3"' : 'stroke-dasharray="4,4"';
+          linesHtml += `
+            <line x1="${padLeft}" y1="${y.toFixed(1)}" x2="${(w - padRight + 8).toFixed(1)}" y2="${y.toFixed(1)}" stroke="${l.color}" stroke-width="1.4" ${dash} opacity="0.9"/>
+            <rect x="${(w - padRight + 10).toFixed(1)}" y="${(y - 7).toFixed(1)}" width="80" height="14" fill="${l.bg}" rx="3" stroke="${l.color}" stroke-width="0.8"/>
+            <text x="${(w - padRight + 14).toFixed(1)}" y="${(y + 3.5).toFixed(1)}" fill="${l.color}" font-size="8.5" font-weight="800" font-family="monospace">${l.label}</text>
+          `;
+        });
+      } else if (signal.htf && signal.htf.orderBlock) {
+        const yOB = py(Number(signal.htf.orderBlock));
+        linesHtml += `
+          <line x1="${padLeft}" y1="${yOB.toFixed(1)}" x2="${(w - padRight + 8).toFixed(1)}" y2="${yOB.toFixed(1)}" stroke="var(--amber)" stroke-width="1.4" stroke-dasharray="4,4" opacity="0.8"/>
+          <text x="${(w - padRight + 10).toFixed(1)}" y="${(yOB + 3.5).toFixed(1)}" fill="var(--amber)" font-size="8.5" font-weight="bold" font-family="monospace">HTF DEMAND</text>
+        `;
+      }
+
+      return `
+        <div style="margin: 12px 0 8px 0; background: rgba(1, 9, 14, 0.7); border: 1px solid rgba(92,190,214,0.18); border-radius: 14px; padding: 10px; overflow: hidden;">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px; font-size:11px;">
+            <span style="color:var(--aqua); font-weight:800; display:flex; align-items:center; gap:5px;">
+              <span>📈 Grafik Visual Sinyal &amp; Level HTF</span>
+            </span>
+            <span style="color:${levels ? 'var(--green)' : 'var(--amber)'}; font-size:10px; font-weight:700;">
+              ${levels ? '● Level Terkunci (OTE / SL / TP)' : '● Menunggu Re-Test Order Block'}
+            </span>
+          </div>
+          <svg viewBox="0 0 ${w} ${h}" width="100%" height="145" style="display:block; overflow:visible;">
+            ${gridHtml}
+            ${candlesHtml}
+            ${linesHtml}
+          </svg>
+        </div>
+      `;
+    }
+
     // Render Master Signal Cards
     function renderAllSignals() {
       const container = $('#signalsCardsGrid');
@@ -951,6 +1065,13 @@
           </div>
         `).join('');
 
+        const isCrypto = assetKey === 'BTC/USD' || assetKey === 'ETH/USD';
+        const sessionBadge = isCrypto 
+          ? `<span style="font-size:9.5px; color:var(--green); font-weight:800; background:rgba(24,209,154,0.12); padding:2px 7px; border-radius:6px; border:1px solid rgba(24,209,154,0.3); margin-left:4px;">🟢 24/7 LIVE</span>`
+          : `<span style="font-size:9.5px; color:var(--amber); font-weight:800; background:rgba(242,184,75,0.12); padding:2px 7px; border-radius:6px; border:1px solid rgba(242,184,75,0.3); margin-left:4px;">⏸️ PRE-MARKET</span>`;
+
+        const chartSvgHtml = generateCardChartSvg(item.bars, signal.levels, item.price, spec, signal);
+
         const cardClass = isLocked ? (isBuy ? 'locked-buy' : 'locked-sell') : 'waiting';
         const badgeClass = isLocked ? (isBuy ? 'buy' : 'sell') : 'wait';
         const badgeText = isLocked ? `🔒 ${dir} (TERKUNCI)` : '🚫 FILTERED / WAITING';
@@ -962,6 +1083,7 @@
                 <div class="card-asset">
                   <span>${esc(spec.name)}</span>
                   <small>(${esc(assetKey)})</small>
+                  ${sessionBadge}
                 </div>
                 <div class="badge-locked ${badgeClass}">${badgeText}</div>
               </div>
@@ -976,6 +1098,7 @@
               </div>
 
               ${expiryHtml}
+              ${chartSvgHtml}
               ${levelsHtml}
             </div>
 

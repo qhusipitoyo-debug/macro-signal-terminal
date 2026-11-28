@@ -934,7 +934,7 @@
           badgeClass: 'closed',
           isCrypto: false,
           nextOpen: 'Senin 06:00 WITA',
-          note: 'Bursa global libur akhir pekan. Harga terkunci pada penutupan resmi hari Jumat.'
+          note: 'Pasar non-kripto libur akhir pekan. Harga terkunci pada penutupan terakhir. Kripto (BTC/ETH) tetap aktif 24/7.'
         };
       }
 
@@ -1398,7 +1398,7 @@
       const isMarketOpen = (signal && signal.session && signal.session.isOpen) || APP_CONFIG.simulateClosedMarkets;
       const statusTitle = isMarketOpen
         ? (levels ? '● Level Terkunci (OTE / SL / TP)' : '● Menunggu Re-Test Order Block')
-        : '⏸️ Pasar Tutup (Harga Penutupan Jumat Terkunci)';
+        : '⏸️ Pasar Tutup (Harga Penutupan Terakhir Terkunci · Kripto 24/7 Tetap Aktif)';
       const statusColor = isMarketOpen ? (levels ? 'var(--green)' : 'var(--amber)') : 'var(--amber)';
 
       return `
@@ -1667,7 +1667,7 @@
 
         const liveIndicatorHtml = isMarketActive
           ? `<span class="live-pulse-dot" title="Live Streaming Aktif"></span>`
-          : `<span style="font-size:9.5px; color:var(--amber); font-weight:700; background:rgba(242,184,75,0.12); padding:2px 6px; border-radius:4px; border:1px solid rgba(242,184,75,0.25);" title="Harga penutupan resmi Jumat - Tidak bergerak saat pasar libur">🔒 CLOSE JUMAT</span>`;
+          : `<span style="font-size:9.5px; color:var(--amber); font-weight:700; background:rgba(242,184,75,0.12); padding:2px 6px; border-radius:4px; border:1px solid rgba(242,184,75,0.25);" title="Pasar non-kripto tutup - harga terkunci pada penutupan terakhir. BTC/ETH tetap 24/7.">🔒 CLOSE PASAR</span>`;
 
         html += `
           <div class="signal-card ${cardClass}" id="card-${assetKey}">

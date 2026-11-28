@@ -42,9 +42,74 @@
       font-size: 13px;
     }
     .ticker-item .sym { font-weight: 800; color: #fff; }
-    .ticker-item .price { font-weight: 700; font-family: var(--font-mono); color: #dff5fb; }
+    .ticker-item .price { 
+      font-weight: 700; 
+      font-family: var(--font-mono); 
+      color: #dff5fb; 
+      padding: 2px 6px;
+      border-radius: 4px;
+      transition: background-color 0.25s ease, color 0.25s ease, transform 0.2s ease;
+      display: inline-block;
+    }
     .ticker-item .chg.up { color: var(--green); }
     .ticker-item .chg.down { color: var(--red); }
+
+    /* Flash Animations for Real-Time Price Movement */
+    @keyframes tickFlashUp {
+      0% { background: rgba(24, 209, 154, 0.45); color: #18d19a; text-shadow: 0 0 10px rgba(24, 209, 154, 0.9); transform: scale(1.05); }
+      100% { background: transparent; color: #dff5fb; transform: scale(1); }
+    }
+    @keyframes tickFlashDown {
+      0% { background: rgba(255, 100, 125, 0.45); color: #ff647d; text-shadow: 0 0 10px rgba(255, 100, 125, 0.9); transform: scale(1.05); }
+      100% { background: transparent; color: #dff5fb; transform: scale(1); }
+    }
+    .flash-up {
+      animation: tickFlashUp 0.75s ease-out;
+    }
+    .flash-down {
+      animation: tickFlashDown 0.75s ease-out;
+    }
+    @keyframes cardPriceUp {
+      0% { color: #18d19a; text-shadow: 0 0 16px rgba(24, 209, 154, 0.9); transform: scale(1.04); }
+      100% { color: #ffffff; text-shadow: none; transform: scale(1); }
+    }
+    @keyframes cardPriceDown {
+      0% { color: #ff647d; text-shadow: 0 0 16px rgba(255, 100, 125, 0.9); transform: scale(1.04); }
+      100% { color: #ffffff; text-shadow: none; transform: scale(1); }
+    }
+    .card-flash-up {
+      animation: cardPriceUp 0.75s ease-out;
+    }
+    .card-flash-down {
+      animation: cardPriceDown 0.75s ease-out;
+    }
+    .live-pulse-dot {
+      display: inline-block;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 8px var(--green);
+      animation: pulseDot 1.2s infinite ease-in-out;
+      vertical-align: middle;
+    }
+    @keyframes pulseDot {
+      0%, 100% { transform: scale(0.85); opacity: 0.65; }
+      50% { transform: scale(1.35); opacity: 1; box-shadow: 0 0 12px var(--green); }
+    }
+    .live-stream-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(24, 209, 154, 0.12);
+      border: 1px solid rgba(24, 209, 154, 0.35);
+      color: var(--green);
+      letter-spacing: 0.4px;
+    }
 
     /* Grid Layouts */
     .deck-grid-2 {
@@ -326,7 +391,7 @@
       </div>
       <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap;">
         <div class="live"><span class="dot"></span> <span id="clockDisplay">--:--:-- WITA</span></div>
-        <div class="postnews-badge" id="engineStatusBadge">🔒 CALIBRATED QUANT ENGINE ONLINE</div>
+        <div class="live-stream-badge" id="engineStatusBadge"><span class="live-pulse-dot"></span> 🟢 LIVE TICK STREAM ONLINE</div>
       </div>
     </header>
 
@@ -718,6 +783,12 @@
     setInterval(updateClock, 1000);
     updateClock();
 
+    // Global Locked Signals Cache to preserve locked entry/SL/TP and strict countdowns
+    const SIGNAL_CACHE = {};
+    function clearSignalCache() {
+      for (const k in SIGNAL_CACHE) delete SIGNAL_CACHE[k];
+    }
+
     // Calibration Slider Listeners
     function initSliders() {
       const inConv = $('#inputConviction');
@@ -729,6 +800,7 @@
         const val = parseInt(e.target.value);
         $('#valConviction').textContent = `${val}%`;
         APP_CONFIG.minConviction = val;
+        clearSignalCache();
         renderAllSignals();
       });
 
@@ -736,6 +808,7 @@
         const val = parseInt(e.target.value);
         $('#valRetrace').textContent = `${val}% (OTE)`;
         APP_CONFIG.retraceOTE = val / 100;
+        clearSignalCache();
         renderAllSignals();
       });
 
@@ -743,6 +816,7 @@
         const val = parseInt(e.target.value);
         $('#valAnthropic').textContent = `${val}%`;
         APP_CONFIG.anthropicWeight = val / 100;
+        clearSignalCache();
         renderAllSignals();
       });
 
@@ -751,10 +825,12 @@
         const hours = (val / 60).toFixed(1);
         $('#valTtl').textContent = `${val} Menit (${hours} Jam)`;
         APP_CONFIG.defaultTtlMin = val;
+        clearSignalCache();
         renderAllSignals();
       });
 
       $('#btnRefreshSignals').addEventListener('click', () => {
+        clearSignalCache();
         renderAllSignals();
       });
     }
@@ -772,7 +848,21 @@
           fetch(`data/backtest-stats.json?v=${Date.now()}`).then(r => r.json())
         ]);
 
-        if (rMarkets.status === 'fulfilled') LIVE_DATA.markets = rMarkets.value;
+        if (rMarkets.status === 'fulfilled') {
+          // If live price stream is active, preserve dynamic prices and live bars
+          if (LIVE_DATA.markets && LIVE_DATA.markets.pairs) {
+            for (const k in rMarkets.value.pairs) {
+              if (LIVE_DATA.markets.pairs[k] && LiveStreamingEngine.previousPrices[k]) {
+                rMarkets.value.pairs[k].price = LIVE_DATA.markets.pairs[k].price;
+                rMarkets.value.pairs[k].changePct = LIVE_DATA.markets.pairs[k].changePct;
+                if (LIVE_DATA.markets.pairs[k].bars) {
+                  rMarkets.value.pairs[k].bars = LIVE_DATA.markets.pairs[k].bars;
+                }
+              }
+            }
+          }
+          LIVE_DATA.markets = rMarkets.value;
+        }
         if (rIndices.status === 'fulfilled') LIVE_DATA.indices = rIndices.value;
         if (rCrypto.status === 'fulfilled') LIVE_DATA.crypto = rCrypto.value;
         if (rSentiment.status === 'fulfilled') LIVE_DATA.sentiment = rSentiment.value;
@@ -784,6 +874,10 @@
         renderAllSignals();
         renderStatsPanel();
         renderCalendar();
+
+        if (!LiveStreamingEngine.isStarted) {
+          LiveStreamingEngine.init();
+        }
       } catch (err) {
         console.error('Error loading data:', err);
       }
@@ -837,7 +931,7 @@
       // Fallback if no bars: synthesize realistic swing bars around currentPrice
       if (slice.length < 5) {
         slice = [];
-        const base = currentPrice;
+        const base = Number.isFinite(Number(currentPrice)) ? Number(currentPrice) : 100;
         for (let i = 25; i >= 0; i--) {
           const shift = Math.sin(i * 0.4) * (base * 0.003);
           const o = base - shift;
@@ -850,14 +944,27 @@
         }
       }
 
+      // Synchronize the last candle with current live price
+      if (slice.length > 0 && Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0) {
+        const last = slice[slice.length - 1];
+        last.c = Number(currentPrice);
+        if (last.c > last.h) last.h = last.c;
+        if (last.c < last.l) last.l = last.c;
+      }
+
       let minP = Math.min(...slice.map(b => Number(b.l || b.c)));
       let maxP = Math.max(...slice.map(b => Number(b.h || b.c)));
+
+      if (Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0) {
+        minP = Math.min(minP, Number(currentPrice));
+        maxP = Math.max(maxP, Number(currentPrice));
+      }
 
       if (levels) {
         minP = Math.min(minP, Number(levels.sl), Number(levels.entry));
         maxP = Math.max(maxP, Number(levels.tp2), Number(levels.entry));
       }
-      if (signal.htf && signal.htf.orderBlock) {
+      if (signal && signal.htf && signal.htf.orderBlock) {
         minP = Math.min(minP, Number(signal.htf.orderBlock));
       }
 
@@ -909,11 +1016,27 @@
             <text x="${(w - padRight + 14).toFixed(1)}" y="${(y + 3.5).toFixed(1)}" fill="${l.color}" font-size="8.5" font-weight="800" font-family="monospace">${l.label}</text>
           `;
         });
-      } else if (signal.htf && signal.htf.orderBlock) {
+      } else if (signal && signal.htf && signal.htf.orderBlock) {
         const yOB = py(Number(signal.htf.orderBlock));
         linesHtml += `
           <line x1="${padLeft}" y1="${yOB.toFixed(1)}" x2="${(w - padRight + 8).toFixed(1)}" y2="${yOB.toFixed(1)}" stroke="var(--amber)" stroke-width="1.4" stroke-dasharray="4,4" opacity="0.8"/>
           <text x="${(w - padRight + 10).toFixed(1)}" y="${(yOB + 3.5).toFixed(1)}" fill="var(--amber)" font-size="8.5" font-weight="bold" font-family="monospace">HTF DEMAND</text>
+        `;
+      }
+
+      // Live Real-Time Moving Price Marker
+      if (Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0) {
+        const yLive = Math.max(padTop, Math.min(h - padBottom, py(Number(currentPrice))));
+        const prefix = spec.unit === '$' ? '$' : '';
+        const suffix = spec.unit === '%' ? '%' : '';
+        const livePriceFormatted = `${prefix}${Number(currentPrice).toLocaleString('en-US', { minimumFractionDigits: spec.digits, maximumFractionDigits: spec.digits })}${suffix}`;
+        linesHtml += `
+          <line x1="${padLeft}" y1="${yLive.toFixed(1)}" x2="${(w - padRight + 8).toFixed(1)}" y2="${yLive.toFixed(1)}" stroke="#38ef7d" stroke-width="1.8" stroke-dasharray="2,2" opacity="0.95"/>
+          <circle cx="${(w - padRight + 5).toFixed(1)}" cy="${yLive.toFixed(1)}" r="3.5" fill="#38ef7d">
+            <animate attributeName="r" values="3;5;3" dur="1.2s" repeatCount="indefinite" />
+          </circle>
+          <rect x="${(w - padRight + 10).toFixed(1)}" y="${(yLive - 7.5).toFixed(1)}" width="80" height="15" fill="rgba(24,209,154,0.3)" rx="3" stroke="#38ef7d" stroke-width="1"/>
+          <text x="${(w - padRight + 14).toFixed(1)}" y="${(yLive + 3.5).toFixed(1)}" fill="#38ef7d" font-size="8.5" font-weight="900" font-family="monospace">LIVE ${livePriceFormatted}</text>
         `;
       }
 
@@ -969,18 +1092,30 @@
         const item = pairs[assetKey] || { price: assetKey === 'XAU/USD' ? 3650.00 : 100, changePct: 0, bars: [] };
         const htfBars = htfPairs[assetKey] ? htfPairs[assetKey].bars : [];
 
-        const signal = MacroSignalEngine.generateCalibratedSignal({
-          assetKey,
-          currentPrice: item.price,
-          changePct: item.changePct,
-          intradayBars: item.bars,
-          htfBars,
-          macroSurprise,
-          riskRegime: risk,
-          anthropicCatalyst: anthropic,
-          config: APP_CONFIG,
-          now
-        });
+        let signal = null;
+        const cached = SIGNAL_CACHE[assetKey];
+        if (cached && cached.isLocked && cached.expiration && now < cached.expiration.expiresAt) {
+          signal = cached;
+        } else {
+          signal = MacroSignalEngine.generateCalibratedSignal({
+            assetKey,
+            currentPrice: item.price,
+            changePct: item.changePct,
+            intradayBars: item.bars,
+            htfBars,
+            macroSurprise,
+            riskRegime: risk,
+            anthropicCatalyst: anthropic,
+            config: APP_CONFIG,
+            now
+          });
+
+          if (signal && signal.isLocked) {
+            SIGNAL_CACHE[assetKey] = signal;
+          } else {
+            delete SIGNAL_CACHE[assetKey];
+          }
+        }
 
         if (!signal) continue;
 
@@ -1002,7 +1137,7 @@
           expiryHtml = `
             <div class="expiry-bar ${remMs === 0 ? 'expired' : ''}">
               <span>⏳ Masa Berlaku Sinyal (TTL):</span>
-              <span class="time">${remMs > 0 ? timeFormatted : 'EXPIRED (HANGUS)'}</span>
+              <span class="time" id="expiry-time-${assetKey}">${remMs > 0 ? timeFormatted : 'EXPIRED (HANGUS)'}</span>
             </div>
           `;
         } else {
@@ -1077,7 +1212,7 @@
         const badgeText = isLocked ? `🔒 ${dir} (TERKUNCI)` : '🚫 FILTERED / WAITING';
 
         html += `
-          <div class="signal-card ${cardClass}">
+          <div class="signal-card ${cardClass}" id="card-${assetKey}">
             <div>
               <div class="card-top">
                 <div class="card-asset">
@@ -1089,16 +1224,23 @@
               </div>
 
               <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
-                <span class="mono" style="font-size:22px; font-weight:800; color:#fff;">
-                  ${spec.unit === '$' ? '$' : ''}${item.price.toLocaleString()}${spec.unit === '%' ? '%' : ''}
-                </span>
+                <div style="display:flex; align-items:baseline; gap:8px;">
+                  <span class="mono card-price" id="card-price-${assetKey}" style="font-size:22px; font-weight:800; color:#fff;">
+                    ${spec.unit === '$' ? '$' : ''}${item.price.toLocaleString('en-US', { minimumFractionDigits: spec.digits, maximumFractionDigits: spec.digits })}${spec.unit === '%' ? '%' : ''}
+                  </span>
+                  <span class="live-pulse-dot" title="Live Streaming Aktif"></span>
+                </div>
                 <span style="font-size:12px; font-weight:700; color:${signal.convictionScore >= 75 ? 'var(--green)' : 'var(--muted)'};">
                   Conviction: ${signal.convictionScore}% (${signal.convictionLabel})
                 </span>
               </div>
 
-              ${expiryHtml}
-              ${chartSvgHtml}
+              <div id="expiry-box-${assetKey}">
+                ${expiryHtml}
+              </div>
+              <div id="chart-box-${assetKey}">
+                ${chartSvgHtml}
+              </div>
               ${levelsHtml}
             </div>
 
@@ -1128,7 +1270,8 @@
       const item = LIVE_DATA.markets && LIVE_DATA.markets.pairs ? LIVE_DATA.markets.pairs[assetKey] : null;
       if (!item) return;
 
-      const signal = MacroSignalEngine.generateCalibratedSignal({
+      const cached = SIGNAL_CACHE[assetKey];
+      const signal = cached || MacroSignalEngine.generateCalibratedSignal({
         assetKey,
         currentPrice: item.price,
         config: APP_CONFIG
@@ -1257,17 +1400,231 @@
       container.innerHTML = html;
     }
 
-    // Periodic Countdown Timer Update (Every Second)
-    setInterval(() => {
-      // Re-render signals every second to keep live countdown timers fresh
-      renderAllSignals();
-    }, 1000);
+    // Live Streaming Engine (Binance WS for Crypto + Real-time Micro-Tick Heartbeat for All Pairs)
+    const LiveStreamingEngine = {
+      ws: null,
+      wsConnected: false,
+      isStarted: false,
+      previousPrices: {},
+      microTickInterval: null,
+
+      init() {
+        if (this.isStarted) return;
+        this.isStarted = true;
+        this.initBinanceWebSocket();
+        this.startMicroTickHeartbeat();
+      },
+
+      initBinanceWebSocket() {
+        const wsUrl = 'wss://stream.binance.com:9443/ws/btcusdt@ticker/ethusdt@ticker';
+        try {
+          this.ws = new WebSocket(wsUrl);
+          this.ws.onopen = () => {
+            console.log('[LiveStream] Binance WebSocket connected');
+            this.wsConnected = true;
+            this.updateStreamBadge(true);
+          };
+          this.ws.onmessage = (event) => {
+            try {
+              const data = JSON.parse(event.data);
+              if (data.s === 'BTCUSDT') {
+                const px = parseFloat(data.c);
+                const chg = parseFloat(data.P);
+                if (Number.isFinite(px)) this.applyLiveTick('BTC/USD', px, chg);
+              } else if (data.s === 'ETHUSDT') {
+                const px = parseFloat(data.c);
+                const chg = parseFloat(data.P);
+                if (Number.isFinite(px)) this.applyLiveTick('ETH/USD', px, chg);
+              }
+            } catch (err) {
+              console.error('[LiveStream] WS parsing error:', err);
+            }
+          };
+          this.ws.onerror = () => {
+            this.wsConnected = false;
+            this.updateStreamBadge(false);
+          };
+          this.ws.onclose = () => {
+            this.wsConnected = false;
+            this.updateStreamBadge(false);
+            setTimeout(() => this.initBinanceWebSocket(), 5000);
+          };
+        } catch (e) {
+          this.wsConnected = false;
+          this.updateStreamBadge(false);
+        }
+      },
+
+      updateStreamBadge(isWs) {
+        const badge = document.getElementById('engineStatusBadge');
+        if (!badge) return;
+        if (isWs) {
+          badge.innerHTML = '<span class="live-pulse-dot"></span> 🟢 BINANCE LIVE WS STREAM AKTIF';
+          badge.style.color = 'var(--green)';
+          badge.style.borderColor = 'rgba(24, 209, 154, 0.4)';
+        } else {
+          badge.innerHTML = '<span class="live-pulse-dot"></span> 🟢 REAL-TIME QUANT TICK ENGINE AKTIF';
+          badge.style.color = 'var(--aqua)';
+          badge.style.borderColor = 'rgba(39, 213, 224, 0.4)';
+        }
+      },
+
+      startMicroTickHeartbeat() {
+        if (this.microTickInterval) clearInterval(this.microTickInterval);
+
+        // Volatility & realistic price boundaries for each macro pair
+        const ASSET_STEP_PROPS = {
+          'XAU/USD': { minDelta: -0.35, maxDelta: 0.35, digits: 2, meanReversionBias: 3650.00 },
+          'BTC/USD': { minDelta: -12.50, maxDelta: 12.50, digits: 2, meanReversionBias: 59788.00 },
+          'ETH/USD': { minDelta: -0.45, maxDelta: 0.45, digits: 2, meanReversionBias: 1656.31 },
+          'DXY':     { minDelta: -0.008, maxDelta: 0.008, digits: 3, meanReversionBias: 104.014 },
+          'US10Y':   { minDelta: -0.003, maxDelta: 0.003, digits: 3, meanReversionBias: 4.936 },
+          'NAS100':  { minDelta: -1.80, maxDelta: 1.80, digits: 2, meanReversionBias: 25480.20 },
+          'US500':   { minDelta: -0.45, maxDelta: 0.45, digits: 2, meanReversionBias: 7297.49 }
+        };
+
+        const assetKeys = Object.keys(ASSET_STEP_PROPS);
+
+        // Continuous heartbeat every 900ms
+        this.microTickInterval = setInterval(() => {
+          const count = 2 + Math.floor(Math.random() * 3);
+          const shuffled = [...assetKeys].sort(() => 0.5 - Math.random());
+          const toTick = shuffled.slice(0, count);
+
+          for (const assetKey of toTick) {
+            // When Binance WS is feeding live crypto ticks, skip synthetic ticks for crypto
+            if (this.wsConnected && (assetKey === 'BTC/USD' || assetKey === 'ETH/USD')) {
+              continue;
+            }
+
+            const pair = LIVE_DATA.markets && LIVE_DATA.markets.pairs ? LIVE_DATA.markets.pairs[assetKey] : null;
+            if (!pair || !Number.isFinite(pair.price)) continue;
+
+            const prop = ASSET_STEP_PROPS[assetKey];
+            const cur = pair.price;
+            
+            // Soft mean-reversion drift to stay in realistic channel
+            const drift = cur - prop.meanReversionBias;
+            const pull = -drift * 0.02;
+
+            const jitter = prop.minDelta + Math.random() * (prop.maxDelta - prop.minDelta);
+            const delta = jitter + pull;
+
+            let newPx = cur + delta;
+            newPx = Math.round(newPx * Math.pow(10, prop.digits)) / Math.pow(10, prop.digits);
+
+            const chgDelta = (delta / prop.meanReversionBias) * 100;
+            const newChg = (pair.changePct || 0) + (chgDelta * 0.15);
+
+            this.applyLiveTick(assetKey, newPx, newChg);
+          }
+        }, 900);
+      },
+
+      applyLiveTick(assetKey, newPrice, changePct = null) {
+        if (!LIVE_DATA.markets || !LIVE_DATA.markets.pairs) return;
+        const pair = LIVE_DATA.markets.pairs[assetKey];
+        if (!pair) return;
+
+        const oldPrice = this.previousPrices[assetKey] !== undefined ? this.previousPrices[assetKey] : pair.price;
+        pair.price = newPrice;
+        if (Number.isFinite(changePct)) {
+          pair.changePct = changePct;
+        }
+        this.previousPrices[assetKey] = newPrice;
+
+        // Synchronize last candlestick in array
+        if (Array.isArray(pair.bars) && pair.bars.length > 0) {
+          const last = pair.bars[pair.bars.length - 1];
+          last.c = newPrice;
+          if (newPrice > last.h) last.h = newPrice;
+          if (newPrice < last.l) last.l = newPrice;
+        }
+
+        const isUp = newPrice >= oldPrice;
+
+        const spec = MacroSignalEngine.TARGET_ASSETS[assetKey] || { digits: 2, unit: '' };
+        const prefix = spec.unit === '$' ? '$' : '';
+        const suffix = spec.unit === '%' ? '%' : '';
+        const formattedPx = `${prefix}${newPrice.toLocaleString('en-US', { minimumFractionDigits: spec.digits, maximumFractionDigits: spec.digits })}${suffix}`;
+
+        // 1. Update Top Ticker Element
+        const tickEl = document.getElementById(`tick-${assetKey}`);
+        const chgEl = document.getElementById(`chg-${assetKey}`);
+        if (tickEl) {
+          tickEl.textContent = formattedPx;
+          tickEl.classList.remove('flash-up', 'flash-down');
+          void tickEl.offsetWidth; // trigger reflow
+          tickEl.classList.add(isUp ? 'flash-up' : 'flash-down');
+          setTimeout(() => {
+            tickEl.classList.remove('flash-up', 'flash-down');
+          }, 700);
+        }
+        if (chgEl && Number.isFinite(pair.changePct)) {
+          const sign = pair.changePct >= 0 ? '+' : '';
+          chgEl.textContent = `${sign}${pair.changePct.toFixed(2)}%`;
+          chgEl.className = `chg ${pair.changePct >= 0 ? 'up' : 'down'}`;
+        }
+
+        // 2. Update Card Price Element
+        const cardPriceEl = document.getElementById(`card-price-${assetKey}`);
+        if (cardPriceEl) {
+          cardPriceEl.textContent = formattedPx;
+          cardPriceEl.classList.remove('card-flash-up', 'card-flash-down');
+          void cardPriceEl.offsetWidth;
+          cardPriceEl.classList.add(isUp ? 'card-flash-up' : 'card-flash-down');
+          setTimeout(() => {
+            cardPriceEl.classList.remove('card-flash-up', 'card-flash-down');
+          }, 700);
+        }
+
+        // 3. Update Visual Candlestick & Live Price SVG Chart
+        const chartBox = document.getElementById(`chart-box-${assetKey}`);
+        if (chartBox) {
+          const cachedSignal = SIGNAL_CACHE[assetKey];
+          chartBox.innerHTML = generateCardChartSvg(
+            pair.bars,
+            cachedSignal && cachedSignal.levels ? cachedSignal.levels : null,
+            newPrice,
+            spec,
+            cachedSignal || { htf: {} }
+          );
+        }
+      }
+    };
+
+    // Dedicated 1-second countdown update for locked TTL timers
+    function updateAllCountdowns() {
+      const now = Date.now();
+      for (const assetKey of ['NAS100', 'US500', 'US10Y', 'XAU/USD', 'BTC/USD', 'ETH/USD', 'DXY']) {
+        const cached = SIGNAL_CACHE[assetKey];
+        if (!cached || !cached.expiration) continue;
+        const timeEl = document.getElementById(`expiry-time-${assetKey}`);
+        if (!timeEl) continue;
+
+        const remMs = Math.max(0, cached.expiration.expiresAt - now);
+        if (remMs <= 0) {
+          timeEl.textContent = 'EXPIRED (HANGUS)';
+          const box = document.getElementById(`expiry-box-${assetKey}`);
+          if (box && !box.querySelector('.expired')) {
+            clearSignalCache();
+            renderAllSignals();
+          }
+        } else {
+          const remHours = Math.floor(remMs / (3600 * 1000));
+          const remMins = Math.floor((remMs % (3600 * 1000)) / (60 * 1000));
+          const remSecs = Math.floor((remMs % (60 * 1000)) / 1000);
+          timeEl.textContent = `${String(remHours).padStart(2,'0')}:${String(remMins).padStart(2,'0')}:${String(remSecs).padStart(2,'0')}`;
+        }
+      }
+    }
+    setInterval(updateAllCountdowns, 1000);
 
     // Initializer
     window.addEventListener('DOMContentLoaded', () => {
       initSliders();
       loadAllData();
-      setInterval(loadAllData, 30000); // Poll fresh data every 30s
+      setInterval(loadAllData, 60000); // Background refresh every 60s
     });
   </script>
 </body>

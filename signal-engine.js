@@ -431,9 +431,19 @@
      ========================================================================== */
   function aggregateH1Bars(intradayBars = [], bucketMinutes = 60) {
     if (!Array.isArray(intradayBars) || intradayBars.length === 0) return [];
+    let step = bucketMinutes;
+    if (intradayBars.length >= 2) {
+      const k0 = Number(intradayBars[0].k);
+      const k1 = Number(intradayBars[1].k);
+      const diff = k1 - k0;
+      if (diff >= 10 && diff <= 20) step = 4;        // 15m klines -> 4 bars = 1H
+      else if (diff >= 800000 && diff <= 1000000) step = 4; // 15m ms timestamps
+      else if (diff >= 3000000 && diff <= 4000000) step = 1; // already 1H ms timestamps
+      else if (diff >= 50 && diff <= 70) step = 1;   // already 1H minute keys
+    }
     const buckets = [];
-    for (let i = 0; i < intradayBars.length; i += bucketMinutes) {
-      const slice = intradayBars.slice(i, i + bucketMinutes);
+    for (let i = 0; i < intradayBars.length; i += step) {
+      const slice = intradayBars.slice(i, i + step);
       if (!slice.length) continue;
       const o = Number(slice[0].o);
       const c = Number(slice[slice.length - 1].c);
@@ -495,12 +505,28 @@
       : (closes.length ? closes[closes.length - 1] : 100);
 
     const key = spec.htfKeyLevels || {};
-    const support = Number.isFinite(key.support) ? key.support : lastClose * 0.98;
-    const resistance = Number.isFinite(key.resistance) ? key.resistance : lastClose * 1.02;
-    const orderBlock = Number.isFinite(key.orderBlock) ? key.orderBlock : lastClose * 0.99;
+    let support = Number.isFinite(key.support) ? key.support : lastClose * 0.98;
+    let resistance = Number.isFinite(key.resistance) ? key.resistance : lastClose * 1.02;
+    let orderBlock = Number.isFinite(key.orderBlock) ? key.orderBlock : lastClose * 0.99;
+    let dz = spec.demandZone;
+
+    // Adapt structural zones from live HTF OHLC bars if live price drifted > 5% from baseline levels
+    if (Array.isArray(htfBars) && htfBars.length >= 14) {
+      const recent20 = htfBars.slice(-20);
+      const swLow = Math.min(...recent20.map(b => Number(b.l)).filter(Number.isFinite));
+      const swHigh = Math.max(...recent20.map(b => Number(b.h)).filter(Number.isFinite));
+      const driftedFromStatic = !dz || lastClose > dz.high * 1.05 || lastClose < dz.low * 0.95;
+      if (Number.isFinite(swLow) && Number.isFinite(swHigh) && swHigh > swLow && driftedFromStatic) {
+        const digits = spec.digits != null ? spec.digits : 2;
+        const roundZ = v => Math.round(v * Math.pow(10, digits)) / Math.pow(10, digits);
+        support = roundZ(swLow);
+        resistance = roundZ(swHigh);
+        orderBlock = roundZ(swLow + (swHigh - swLow) * 0.22);
+        dz = { low: support, high: orderBlock };
+      }
+    }
 
     // 1. Strict Zone Check (NO false "Defense" label if price hasn't reached the zone!)
-    const dz = spec.demandZone;
     const inDemandZone = !!(dz && lastClose >= dz.low && lastClose <= dz.high);
     const aboveDemandZone = !!(dz && lastClose > dz.high);
     const belowDemand = !!(dz && lastClose < dz.low);
@@ -678,11 +704,11 @@
         fakeoutType = 'HTF_BEARISH_RESISTANCE_TRAP';
         reason = 'Jebakan Fakeout: Sinyal Buy dibatalkan karena menabrak Bearish Order Block D1.';
       }
-      // Jika mencoba SELL saat harga justru berada di dalam Institutional Demand Zone HTF
-      else if (candidateDirection === 'SELL' && htf && (htf.isBullish || htf.inDemandZone)) {
+      // Jika mencoba SELL saat harga berada di Demand Zone DAN sudah muncul pantulan aktif (momentum positif / HTF bullish)
+      else if (candidateDirection === 'SELL' && htf && (htf.isBullish || (htf.inDemandZone && (htf.momentum || 0) > 0.05))) {
         isFakeout = true;
         fakeoutType = 'HTF_DEMAND_BOUNCE_TRAP';
-        reason = 'Jebakan Fakeout: Sinyal Sell dibatalkan karena harga tertahan di Demand Zone D1.';
+        reason = 'Jebakan Fakeout: Sinyal Sell dibatalkan karena terlihat pantulan aktif di Demand Zone D1.';
       }
     }
 
@@ -847,11 +873,16 @@
     const compositeSign = compositeScore >= ALIGN_THRESHOLD ? 1 : compositeScore <= -ALIGN_THRESHOLD ? -1 : 0;
     const isAligned = htfSign !== 0 && compositeSign !== 0 && htfSign === compositeSign;
 
-    // Conviction Score [0..98] derived honestly from aligned magnitude (no artificial inflation)
+    // Conviction Score [0..98]: calibrated on aligned magnitude & cross-factor agreement (unaligned strictly <= 72%)
     const alignedStrength = isAligned
       ? (Math.abs(htfScoreSafe(htf.htfScore)) * 0.45 + Math.abs(compositeScore) * 0.55)
-      : Math.abs(compositeScore) * 0.70;
-    const convictionScore = Math.min(98, Math.max(25, Math.round(50 + alignedStrength * 48)));
+      : Math.abs(compositeScore) * 0.50;
+    const extraConfluence = isAligned
+      ? (((compositeSign * macroContr > 0.08) ? 3 : 0) + ((compositeSign * riskContr > 0.08) ? 3 : 0))
+      : 0;
+    const convictionScore = isAligned
+      ? Math.min(98, Math.max(60, Math.round(62 + Math.min(1.0, alignedStrength / 0.65) * 30 + extraConfluence)))
+      : Math.min(72, Math.max(25, Math.round(35 + Math.abs(compositeScore) * 45)));
 
     const candidateDir = compositeSign === 1 ? 'BUY' : compositeSign === -1 ? 'SELL' : null;
     const isCandidateBuy = candidateDir === 'BUY';
@@ -862,7 +893,7 @@
       changePct,
       htf,
       currentPrice: px,
-      keyLevels: spec.htfKeyLevels,
+      keyLevels: { support: htf.support, resistance: htf.resistance, orderBlock: htf.orderBlock },
       assetKey,
       candidateDirection: candidateDir,
       allowCounterTrendCrypto: false

@@ -1230,10 +1230,57 @@
       return LIVE_DATA.capitalRotation;
     }
 
+    // Fetch Live 24/7 Binance Crypto Prices, 15m Candles & Daily HTF Bars
+    async function fetchLiveCryptoFeed() {
+      const mapping = { 'BTC/USD': 'BTCUSDT', 'ETH/USD': 'ETHUSDT' };
+      const res = { ok: false, pairs: {} };
+      try {
+        const fetchPair = async (assetKey, sym) => {
+          const jGet = async (url) => {
+            const r = await fetch(url);
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+          };
+          const [ticker, k15m, k1d] = await Promise.all([
+            jGet(`https://api.binance.com/api/v3/ticker/24hr?symbol=${sym}`),
+            jGet(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=15m&limit=45`),
+            jGet(`https://api.binance.com/api/v3/klines?symbol=${sym}&interval=1d&limit=65`)
+          ]);
+          const price = parseFloat(ticker.lastPrice);
+          const changePct = parseFloat(ticker.priceChangePercent);
+          const intradayBars = Array.isArray(k15m) ? k15m.map(c => ({
+            k: Number(c[0]),
+            o: parseFloat(c[1]),
+            h: parseFloat(c[2]),
+            l: parseFloat(c[3]),
+            c: parseFloat(c[4])
+          })) : [];
+          const htfBars = Array.isArray(k1d) ? k1d.map(c => ({
+            t: new Date(Number(c[0])).toISOString().slice(0, 10),
+            o: parseFloat(c[1]),
+            h: parseFloat(c[2]),
+            l: parseFloat(c[3]),
+            c: parseFloat(c[4])
+          })) : [];
+          if (Number.isFinite(price) && price > 0) {
+            res.pairs[assetKey] = { price, changePct, intradayBars, htfBars };
+            res.ok = true;
+          }
+        };
+        await Promise.all([
+          fetchPair('BTC/USD', mapping['BTC/USD']),
+          fetchPair('ETH/USD', mapping['ETH/USD'])
+        ]);
+      } catch (e) {
+        console.warn('[LiveCryptoFeed] Fallback to cached JSON:', e);
+      }
+      return res;
+    }
+
     // Load Data Files
     async function loadAllData() {
       try {
-        const [rMarkets, rIndices, rCrypto, rSentiment, rHtf, rCal, rStats, rRot] = await Promise.allSettled([
+        const [rMarkets, rIndices, rCrypto, rSentiment, rHtf, rCal, rStats, rRot, rLiveCrypto] = await Promise.allSettled([
           fetch(`data/markets.json?v=${Date.now()}`).then(r => r.json()),
           fetch(`data/indices.json?v=${Date.now()}`).then(r => r.json()),
           fetch(`data/crypto.json?v=${Date.now()}`).then(r => r.json()),
@@ -1241,7 +1288,8 @@
           fetch(`data/htf.json?v=${Date.now()}`).then(r => r.json()),
           fetch(`data/calendar.json?v=${Date.now()}`).then(r => r.json()),
           fetch(`data/backtest-stats.json?v=${Date.now()}`).then(r => r.json()),
-          fetchCapitalRotation()
+          fetchCapitalRotation(),
+          fetchLiveCryptoFeed()
         ]);
 
         if (rMarkets.status === 'fulfilled') {
@@ -1274,6 +1322,22 @@
         if (rCal.status === 'fulfilled') LIVE_DATA.calendar = rCal.value;
         if (rStats.status === 'fulfilled') LIVE_DATA.backtest = rStats.value;
         if (rRot.status === 'fulfilled' && rRot.value) LIVE_DATA.capitalRotation = rRot.value;
+
+        // Inject real-time 24/7 Binance Crypto prices & candles if available
+        if (rLiveCrypto.status === 'fulfilled' && rLiveCrypto.value && rLiveCrypto.value.ok) {
+          for (const [k, d] of Object.entries(rLiveCrypto.value.pairs)) {
+            if (LIVE_DATA.markets && LIVE_DATA.markets.pairs && LIVE_DATA.markets.pairs[k]) {
+              LIVE_DATA.markets.pairs[k].price = d.price;
+              if (Number.isFinite(d.changePct)) LIVE_DATA.markets.pairs[k].changePct = d.changePct;
+              if (d.intradayBars && d.intradayBars.length >= 10) {
+                LIVE_DATA.markets.pairs[k].bars = d.intradayBars;
+              }
+            }
+            if (LIVE_DATA.htf && LIVE_DATA.htf.pairs && LIVE_DATA.htf.pairs[k] && d.htfBars && d.htfBars.length >= 20) {
+              LIVE_DATA.htf.pairs[k].bars = d.htfBars;
+            }
+          }
+        }
 
         updateTicker();
         renderAllSignals();
@@ -1380,11 +1444,20 @@
       }
 
       if (levels) {
-        minP = Math.min(minP, Number(levels.sl), Number(levels.entry));
-        maxP = Math.max(maxP, Number(levels.tp2), Number(levels.entry));
-      }
-      if (signal && signal.htf && signal.htf.orderBlock) {
-        minP = Math.min(minP, Number(signal.htf.orderBlock));
+        for (const lvP of [levels.sl, levels.entry, levels.tp1, levels.tp2]) {
+          const nP = Number(lvP);
+          if (Number.isFinite(nP) && nP > 0) {
+            minP = Math.min(minP, nP);
+            maxP = Math.max(maxP, nP);
+          }
+        }
+      } else if (signal && signal.htf && signal.htf.orderBlock) {
+        const ob = Number(signal.htf.orderBlock);
+        const curP = Number(currentPrice) || maxP;
+        if (Number.isFinite(ob) && curP > 0 && Math.abs(ob - curP) / curP <= 0.04) {
+          minP = Math.min(minP, ob);
+          maxP = Math.max(maxP, ob);
+        }
       }
 
       const span = (maxP - minP) || 1;
@@ -1436,12 +1509,19 @@
           `;
         });
       } else if (signal && signal.htf && signal.htf.orderBlock) {
-        const yOB = py(Number(signal.htf.orderBlock));
-        linesHtml += `
-          <line x1="${padLeft}" y1="${yOB.toFixed(1)}" x2="${(w - padRight + 8).toFixed(1)}" y2="${yOB.toFixed(1)}" stroke="var(--amber)" stroke-width="1.4" stroke-dasharray="4,4" opacity="0.8"/>
-          <text x="${(w - padRight + 10).toFixed(1)}" y="${(yOB + 3.5).toFixed(1)}" fill="var(--amber)" font-size="8.5" font-weight="bold" font-family="monospace">HTF DEMAND</text>
-        `;
+        const ob = Number(signal.htf.orderBlock);
+        const curP = Number(currentPrice) || ob;
+        if (Number.isFinite(ob) && curP > 0 && Math.abs(ob - curP) / curP <= 0.04) {
+          const yOB = Math.max(padTop, Math.min(h - padBottom, py(ob)));
+          linesHtml += `
+            <line x1="${padLeft}" y1="${yOB.toFixed(1)}" x2="${(w - padRight + 8).toFixed(1)}" y2="${yOB.toFixed(1)}" stroke="var(--amber)" stroke-width="1.4" stroke-dasharray="4,4" opacity="0.8"/>
+            <text x="${(w - padRight + 10).toFixed(1)}" y="${(yOB + 3.5).toFixed(1)}" fill="var(--amber)" font-size="8.5" font-weight="bold" font-family="monospace">HTF ZONE</text>
+          `;
+        }
       }
+
+      const isCryptoAsset = spec && spec.cls === 'crypto';
+      const isMarketOpen = isCryptoAsset || (signal && signal.session && signal.session.isOpen) || APP_CONFIG.simulateClosedMarkets;
 
       // Live Real-Time Moving Price Marker / Friday Close Marker
       if (Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0) {
@@ -1449,8 +1529,6 @@
         const prefix = spec.unit === '$' ? '$' : '';
         const suffix = spec.unit === '%' ? '%' : '';
         const livePriceFormatted = `${prefix}${Number(currentPrice).toLocaleString('en-US', { minimumFractionDigits: spec.digits, maximumFractionDigits: spec.digits })}${suffix}`;
-        
-        const isMarketOpen = (signal && signal.session && signal.session.isOpen) || APP_CONFIG.simulateClosedMarkets;
 
         if (isMarketOpen) {
           linesHtml += `
@@ -1470,11 +1548,10 @@
         }
       }
 
-      const isMarketOpen = (signal && signal.session && signal.session.isOpen) || APP_CONFIG.simulateClosedMarkets;
       const statusTitle = isMarketOpen
-        ? (levels ? '● Level Terkunci (OTE / SL / TP)' : '● Menunggu Re-Test Order Block')
-        : '⏸️ Pasar Tutup (Harga Penutupan Terakhir Terkunci · Kripto 24/7 Tetap Aktif)';
-      const statusColor = isMarketOpen ? (levels ? 'var(--green)' : 'var(--amber)') : 'var(--amber)';
+        ? (levels ? '● Level Terkunci (OTE / SL / TP)' : '🟢 Grafik 24/7 Live (Menunggu Konfirmasi Setup)')
+        : '⏸️ Pasar Tutup (Harga Penutupan Terkunci)';
+      const statusColor = isMarketOpen ? (levels ? 'var(--green)' : 'var(--aqua)') : 'var(--amber)';
 
       return `
         <div style="margin: 12px 0 8px 0; background: rgba(1, 9, 14, 0.7); border: 1px solid rgba(92,190,214,0.18); border-radius: 14px; padding: 10px; overflow: hidden;">
@@ -1735,6 +1812,11 @@
           ? item.bars.map(b => ({ ...b, o: b.o + offset, h: b.h + offset, l: b.l + offset, c: b.c + offset }))
           : item.bars;
 
+        const session = getMarketSession(assetKey, new Date(now));
+        signal.session = session;
+        const isMarketActive = session.isOpen || APP_CONFIG.simulateClosedMarkets;
+        const isCrypto = spec.cls === 'crypto';
+
         // Levels Box HTML
         let levelsHtml = '';
         if (displayLevels) {
@@ -1769,10 +1851,13 @@
             </div>
           `;
         } else {
+          const waitTitle = isCrypto
+            ? '⏳ Menunggu Setup Presisi 24/7 (Grafik Live Aktif)'
+            : (isMarketActive ? '🛡️ Menunggu Konfluensi Valid (WAIT / NO TRADE)' : '⏸️ Pasar Tutup — Evaluasi Pre-Market');
           levelsHtml = `
             <div class="matrix-box" style="text-align:center; padding:18px 12px; color:var(--muted); font-size:12px;">
-              <div style="font-size:20px; margin-bottom:6px;">🛡️</div>
-              <b>Sinyal Dinonaktifkan Sementara</b>
+              <div style="font-size:20px; margin-bottom:6px;">${isCrypto ? '⚡' : '🛡️'}</div>
+              <b style="color:${isCrypto ? 'var(--aqua)' : '#fff'};">${waitTitle}</b>
               <div style="margin-top:4px; font-size:11px; line-height:1.4;">${esc(signal.filterReason || 'Konfluensi tidak memenuhi syarat.')}</div>
             </div>
           `;
@@ -1784,11 +1869,6 @@
             ${c.passed ? '✓' : '✗'} ${esc(c.factor)}: <b>${esc(c.status)}</b>
           </div>
         `).join('');
-
-        const session = getMarketSession(assetKey, new Date(now));
-        signal.session = session;
-
-        const isMarketActive = session.isOpen || APP_CONFIG.simulateClosedMarkets;
 
         const sessionBadge = session.isOpen
           ? `<span style="font-size:9.5px; color:var(--green); font-weight:800; background:rgba(24,209,154,0.12); padding:2px 7px; border-radius:6px; border:1px solid rgba(24,209,154,0.3); margin-left:4px;">🟢 24/7 LIVE</span>`
@@ -2166,6 +2246,7 @@
       wsConnected: false,
       isStarted: false,
       previousPrices: {},
+      lastSignalEvalAt: {},
       microTickInterval: null,
 
       init() {
@@ -2191,11 +2272,11 @@
               if (data.s === 'BTCUSDT') {
                 const px = parseFloat(data.c);
                 const chg = parseFloat(data.P);
-                if (Number.isFinite(px)) this.applyLiveTick('BTC/USD', px, chg);
+                if (Number.isFinite(px)) this.applyLiveTick('BTC/USD', px, chg, true);
               } else if (data.s === 'ETHUSDT') {
                 const px = parseFloat(data.c);
                 const chg = parseFloat(data.P);
-                if (Number.isFinite(px)) this.applyLiveTick('ETH/USD', px, chg);
+                if (Number.isFinite(px)) this.applyLiveTick('ETH/USD', px, chg, true);
               }
             } catch (err) {
               console.error('[LiveStream] WS parsing error:', err);
@@ -2307,7 +2388,7 @@
         }, 900);
       },
 
-      applyLiveTick(assetKey, newPrice, changePct = null) {
+      applyLiveTick(assetKey, newPrice, changePct = null, fromWs = false) {
         const session = getMarketSession(assetKey);
         const allowTick = session.isOpen || APP_CONFIG.simulateClosedMarkets;
         if (!allowTick) return; // Freeze closed markets when market is shut
@@ -2323,12 +2404,16 @@
         }
         this.previousPrices[assetKey] = newPrice;
 
-        // Synchronize last candlestick in array
+        // Synchronize last candlestick in array (reset series cleanly if gap vs stale snapshot > 2%)
         if (Array.isArray(pair.bars) && pair.bars.length > 0) {
           const last = pair.bars[pair.bars.length - 1];
-          last.c = newPrice;
-          if (newPrice > last.h) last.h = newPrice;
-          if (newPrice < last.l) last.l = newPrice;
+          if (last && last.c > 0 && Math.abs(newPrice - last.c) / last.c > 0.02) {
+            pair.bars = []; // force clean live swing chart around currentPrice while klines sync
+          } else {
+            last.c = newPrice;
+            if (newPrice > last.h) last.h = newPrice;
+            if (newPrice < last.l) last.l = newPrice;
+          }
         }
 
         const isUp = newPrice >= oldPrice;
@@ -2394,8 +2479,19 @@
             shiftedLevels,
             quote.brokerMid,
             spec,
-            cachedSignal || { htf: {} }
+            cachedSignal || { htf: {}, session }
           );
+        }
+
+        // Re-evaluate live 24/7 Crypto signal on first WS arrival or periodic 15s check when unlocked
+        if (fromWs && (assetKey === 'BTC/USD' || assetKey === 'ETH/USD')) {
+          const nowTs = Date.now();
+          const lastEval = this.lastSignalEvalAt[assetKey] || 0;
+          const isUnlocked = !SIGNAL_CACHE[assetKey] || !SIGNAL_CACHE[assetKey].isLocked;
+          if (lastEval === 0 || (isUnlocked && nowTs - lastEval >= 15000)) {
+            this.lastSignalEvalAt[assetKey] = nowTs;
+            renderAllSignals();
+          }
         }
       }
     };

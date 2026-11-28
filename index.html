@@ -702,7 +702,7 @@
           <p>Hanya menampilkan setup valid dengan skor konfluensi &ge; ambang batas, dilengkapi Entry OTE, SL struktural, TP bertingkat, dan masa berlaku (TTL).</p>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="btn-action" id="btnRefreshSignals">🔄 Rekalibrasi Sinyal</button>
+          <button class="btn-action" id="btnRefreshSignals2">🔄 Rekalibrasi Sinyal</button>
         </div>
       </div>
 
@@ -1039,9 +1039,12 @@
         });
       }
 
-      $('#btnRefreshSignals').addEventListener('click', () => {
-        clearSignalCache();
-        renderAllSignals();
+      ['#btnRefreshSignals', '#btnRefreshSignals2'].forEach(sel => {
+        const btn = $(sel);
+        if (btn) btn.addEventListener('click', () => {
+          clearSignalCache();
+          renderAllSignals();
+        });
       });
 
       const selBroker = $('#selectBrokerFeed');
@@ -1253,7 +1256,7 @@
       if (!LIVE_DATA.calendar || !LIVE_DATA.calendar.length) return null;
       // Find latest US High/Medium event with actual
       const usEvents = LIVE_DATA.calendar.filter(e => e.Country === 'USD' && e.Actual && e.Forecast);
-      if (!usEvents.length) return { dir: 1, strength: 0.65, category: 'cpi' };
+      if (!usEvents.length) return null;
       return MacroSignalEngine.computeMacroSurprise(usEvents[usEvents.length - 1]);
     }
 
@@ -1418,21 +1421,54 @@
     }
 
     // Render Master Signal Cards
+    function renderHtfMatrixTable(signalsByAsset) {
+      const tbody = document.getElementById('htfTableBody');
+      if (!tbody) return;
+      const order = ['XAU/USD', 'NAS100', 'US500', 'BTC/USD', 'ETH/USD', 'US10Y', 'DXY'];
+      const fmtPrice = (assetKey, val) => {
+        if (!Number.isFinite(Number(val))) return '-';
+        const spec = MacroSignalEngine.TARGET_ASSETS[assetKey] || { digits: 2, unit: '' };
+        const n = Number(val);
+        const digits = spec.digits ?? 2;
+        if (spec.unit === '%') return n.toFixed(digits) + '%';
+        if (spec.unit === 'pts' && assetKey === 'DXY') return n.toFixed(digits);
+        if (spec.unit === '$') return '$' + n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+        return n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits });
+      };
+      tbody.innerHTML = order.map(assetKey => {
+        const s = signalsByAsset[assetKey];
+        const spec = MacroSignalEngine.TARGET_ASSETS[assetKey] || {};
+        const htf = s && s.htf ? s.htf : MacroSignalEngine.evaluateHtfStructure(assetKey, [], s ? s.currentPrice : null, { changePct: s ? s.changePct : 0 });
+        const bias = htf.isBearish ? 'BEARISH HTF' : htf.isBullish ? 'BULLISH HTF' : 'NEUTRAL / RANGE';
+        const cls = htf.isBearish ? 'bear' : htf.isBullish ? 'bull' : 'neu';
+        const zone = spec.demandZone
+          ? `${fmtPrice(assetKey, spec.demandZone.low)} - ${fmtPrice(assetKey, spec.demandZone.high)}`
+          : (Number.isFinite(htf.orderBlock) ? fmtPrice(assetKey, htf.orderBlock) : '-');
+        return `
+          <tr>
+            <td><b>${esc(assetKey)}</b></td>
+            <td>${esc(htf.marketStructure || '-')}</td>
+            <td><span class="htf-badge ${cls}">${esc(bias)}</span></td>
+            <td class="mono">${esc(zone)}</td>
+          </tr>`;
+      }).join('');
+    }
+
     function renderAllSignals() {
       const container = $('#signalsCardsGrid');
       if (!container) return;
 
       const pairs = LIVE_DATA.markets && LIVE_DATA.markets.pairs ? LIVE_DATA.markets.pairs : {};
       const htfPairs = LIVE_DATA.htf && LIVE_DATA.htf.pairs ? LIVE_DATA.htf.pairs : {};
-      
+
       const risk = MacroSignalEngine.evaluateRiskRegime({
         indicesRates: {
-          US500: { changePct: pairs.US500 ? pairs.US500.changePct : 1.60 },
-          NAS100: { changePct: pairs.NAS100 ? pairs.NAS100.changePct : 1.82 }
+          US500: { changePct: pairs.US500 ? Number(pairs.US500.changePct) : 0 },
+          NAS100: { changePct: pairs.NAS100 ? Number(pairs.NAS100.changePct) : 0 }
         },
         cryptoChange: {
-          'BTC/USD': pairs['BTC/USD'] ? pairs['BTC/USD'].changePct : -1.08,
-          'ETH/USD': pairs['ETH/USD'] ? pairs['ETH/USD'].changePct : -2.06
+          'BTC/USD': pairs['BTC/USD'] ? Number(pairs['BTC/USD'].changePct) : 0,
+          'ETH/USD': pairs['ETH/USD'] ? Number(pairs['ETH/USD'].changePct) : 0
         },
         sentimentData: LIVE_DATA.sentiment
       });
@@ -1445,37 +1481,58 @@
 
       let html = '';
       const now = Date.now();
+      const signalsByAsset = {};
 
       for (const assetKey of ['NAS100', 'US500', 'US10Y', 'XAU/USD', 'BTC/USD', 'ETH/USD', 'DXY']) {
         const item = pairs[assetKey] || { price: assetKey === 'XAU/USD' ? 3673.10 : 100, changePct: 0, bars: [] };
         const htfBars = htfPairs[assetKey] ? htfPairs[assetKey].bars : [];
 
-        let signal = null;
+        const freshSignal = MacroSignalEngine.generateCalibratedSignal({
+          assetKey,
+          currentPrice: item.price,
+          changePct: item.changePct,
+          intradayBars: item.bars,
+          htfBars,
+          macroSurprise,
+          riskRegime: risk,
+          anthropicCatalyst: anthropic,
+          config: APP_CONFIG,
+          now
+        });
+
+        let signal = freshSignal;
         const cached = SIGNAL_CACHE[assetKey];
         if (cached && cached.isLocked && cached.expiration && now < cached.expiration.expiresAt) {
-          signal = cached;
-        } else {
-          signal = MacroSignalEngine.generateCalibratedSignal({
-            assetKey,
-            currentPrice: item.price,
-            changePct: item.changePct,
-            intradayBars: item.bars,
-            htfBars,
-            macroSurprise,
-            riskRegime: risk,
-            anthropicCatalyst: anthropic,
-            config: APP_CONFIG,
-            now
-          });
-
-          if (signal && signal.isLocked) {
+          const sameDir = freshSignal && freshSignal.signalDirection === cached.signalDirection;
+          const oppositeLocked = freshSignal && freshSignal.isLocked && freshSignal.signalDirection !== cached.signalDirection;
+          const htfFlipped = freshSignal && ((cached.signalDirection === 'BUY' && freshSignal.htf && freshSignal.htf.isBearish) || (cached.signalDirection === 'SELL' && freshSignal.htf && freshSignal.htf.isBullish));
+          if (sameDir && !htfFlipped) {
+            // Keep locked execution levels/timer, but refresh dynamic diagnostics
+            signal = {
+              ...freshSignal,
+              levels: cached.levels,
+              expiration: cached.expiration,
+              isLocked: true,
+              signalStatus: cached.signalStatus,
+              signalDirection: cached.signalDirection
+            };
             SIGNAL_CACHE[assetKey] = signal;
+          } else if (oppositeLocked || htfFlipped || !freshSignal || !freshSignal.isLocked) {
+            // Invalidate stale/wrong-direction lock
+            if (freshSignal && freshSignal.isLocked) SIGNAL_CACHE[assetKey] = freshSignal;
+            else delete SIGNAL_CACHE[assetKey];
+            signal = freshSignal;
           } else {
-            delete SIGNAL_CACHE[assetKey];
+            signal = cached;
           }
+        } else if (freshSignal && freshSignal.isLocked) {
+          SIGNAL_CACHE[assetKey] = freshSignal;
+        } else {
+          delete SIGNAL_CACHE[assetKey];
         }
 
         if (!signal) continue;
+        signalsByAsset[assetKey] = signal;
 
         const spec = MacroSignalEngine.TARGET_ASSETS[assetKey];
         const isLocked = signal.isLocked;
@@ -1668,6 +1725,51 @@
       }
 
       container.innerHTML = html;
+      renderHtfMatrixTable(signalsByAsset);
+      renderRiskRegimePanel(risk);
+      renderAnthropicPanel(anthropic);
+    }
+
+    function renderAnthropicPanel(anthropic) {
+      const grid = document.getElementById('anthropicImpactGrid');
+      if (!grid || !anthropic || !Array.isArray(anthropic.impactTable)) return;
+      const order = ['NAS100', 'US500', 'BTC/USD', 'ETH/USD', 'XAU/USD', 'US10Y', 'DXY'];
+      const colorFor = (bias) => bias === 'BULLISH' ? 'var(--green)' : bias === 'BEARISH' ? 'var(--red)' : 'var(--amber)';
+      const labelFor = (key) => ({'NAS100':'NAS100 (Nasdaq)','US500':'US500 (S&P 500)','BTC/USD':'BTC & ETH?','ETH/USD':'ETH/USD','XAU/USD':'XAU/USD (Emas)','US10Y':'US10Y (Yield)','DXY':'DXY (Dollar)'}[key] || key);
+      // Use canonical order but include ETH separately; if BTC & ETH combined in original, show separately cleanly
+      const items = order.map(k => anthropic.impactTable.find(x => x.asset === k)).filter(Boolean);
+      grid.innerHTML = items.map(it => {
+        const c = colorFor(it.bias);
+        const score = Number(it.impactScore) || 0;
+        const sign = score >= 0 ? '+' : '';
+        return `
+          <div style="background:rgba(4,15,23,0.5); padding:10px; border-radius:10px; border-left:3px solid ${c};">
+            <b>${esc(it.asset === 'BTC/USD' ? 'BTC/USD' : it.asset === 'ETH/USD' ? 'ETH/USD' : labelFor(it.asset))}</b>
+            <div style="color:${c}; font-weight:bold; margin-top:3px;">${sign}${score.toFixed(2)} ${esc(it.bias)}</div>
+            <span style="font-size:10.5px; color:var(--muted);">${esc(it.explanation || '')}</span>
+          </div>`;
+      }).join('');
+    }
+
+    function renderRiskRegimePanel(risk) {
+      if (!risk) return;
+      const badge = document.getElementById('riskBadge');
+      const scoreEl = document.getElementById('riskScoreDisplay');
+      const descEl = document.getElementById('riskDesc');
+      const regime = risk.regime || 'NEUTRAL / ROTATION';
+      const score = Number(risk.score) || 0;
+      const bull = regime === 'RISK-ON';
+      const bear = regime === 'RISK-OFF';
+      const color = bull ? 'var(--green)' : bear ? 'var(--red)' : 'var(--amber)';
+      if (badge) {
+        badge.className = `htf-badge ${bull ? 'bull' : bear ? 'bear' : 'neu'}`;
+        badge.textContent = regime;
+      }
+      if (scoreEl) {
+        scoreEl.style.color = color;
+        scoreEl.textContent = `${regime} (${score >= 0 ? '+' : ''}${score.toFixed(2)})`;
+      }
+      if (descEl) descEl.textContent = risk.description || '';
     }
 
     // Copy Signal to Clipboard

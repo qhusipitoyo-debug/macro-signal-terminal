@@ -327,54 +327,116 @@
   /* ==========================================================================
      6. HIGHER TIME FRAME (HTF) MARKET STRUCTURE & CONFLUENCE
      ========================================================================== */
-  function evaluateHtfStructure(assetKey, htfBars = [], currentPrice = null) {
+  function evaluateHtfStructure(assetKey, htfBars = [], currentPrice = null, opts = {}) {
     const spec = TARGET_ASSETS[assetKey] || {};
+    const changePct = Number.isFinite(Number(opts.changePct)) ? Number(opts.changePct) : null;
     const closes = Array.isArray(htfBars) ? htfBars.map(b => Number(b.c)).filter(Number.isFinite) : [];
-    const lastClose = Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0 
-      ? Number(currentPrice) 
+    const lastClose = Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0
+      ? Number(currentPrice)
       : (closes.length ? closes[closes.length - 1] : 100);
 
-    const inDemand = spec.demandZone && (lastClose >= spec.demandZone.low * 0.985 && lastClose <= spec.demandZone.high * 1.025);
+    const key = spec.htfKeyLevels || {};
+    const support = Number.isFinite(key.support) ? key.support : lastClose * 0.98;
+    const resistance = Number.isFinite(key.resistance) ? key.resistance : lastClose * 1.02;
+    const orderBlock = Number.isFinite(key.orderBlock) ? key.orderBlock : lastClose * 0.99;
+
+    const dz = spec.demandZone;
+    const inDemandZone = !!(dz && lastClose >= dz.low * 0.985 && lastClose <= dz.high * 1.015);
+    const belowDemand = !!(dz && lastClose < dz.low * 0.985);
+    const aboveSupply = lastClose > resistance * 1.005;
+    const nearResistance = lastClose >= resistance * 0.995;
+
+    // Momentum from intraday change and recent closes
+    let momentum = 0;
+    if (closes.length >= 3) {
+      const n = Math.min(closes.length, 8);
+      const recent = closes.slice(-n);
+      const first = recent[0];
+      const last = recent[recent.length - 1];
+      if (first > 0) momentum += Math.max(-1, Math.min(1, ((last - first) / first) * 120));
+    }
+    if (changePct != null) {
+      // changePct is in percent units (e.g. -1.08)
+      momentum += Math.max(-1, Math.min(1, changePct / 1.5));
+      momentum /= (closes.length >= 3 ? 2 : 1);
+    }
+    momentum = Math.max(-1, Math.min(1, momentum));
+
+    const deriveFromLevels = () => {
+      const mid = (support + resistance) / 2;
+      const upper = mid + (resistance - mid) * 0.35;
+      const lower = mid - (mid - support) * 0.35;
+
+      if (belowDemand) return { bias: 'BEARISH', structure: 'BREAKDOWN BELOW DEMAND (Bearish Continuation)' };
+      if (aboveSupply) return { bias: momentum < -0.2 ? 'BEARISH' : 'BULLISH', structure: momentum < -0.2 ? 'REJECTION AT SUPPLY (Potential Reversal)' : 'BREAKOUT ABOVE RESISTANCE (Bullish Expansion)' };
+      if (nearResistance && momentum < -0.15) return { bias: 'BEARISH', structure: 'SUPPLY REJECTION / LOWER-HIGH RISK' };
+      if (inDemandZone && momentum < -0.2) return { bias: 'BEARISH', structure: 'DEMAND ZONE UNDER PRESSURE (Breakdown Risk)' };
+      if (inDemandZone && momentum > 0.1) return { bias: 'BULLISH', structure: 'HTF DEMAND REBOUND (Accumulation Confirming)' };
+      if (inDemandZone) return { bias: 'NEUTRAL', structure: 'DEMAND ZONE TEST (Awaiting Confirmation)' };
+      if (lastClose >= upper) return { bias: momentum >= -0.15 ? 'BULLISH' : 'NEUTRAL', structure: momentum >= -0.15 ? 'BULLISH STRUCTURE (Higher-High Zone)' : 'UPPER RANGE DISTRIBUTION' };
+      if (lastClose <= lower) return { bias: momentum <= 0.15 ? 'BEARISH' : 'NEUTRAL', structure: momentum <= 0.15 ? 'BEARISH STRUCTURE (Lower-Low Zone)' : 'LOWER RANGE REBOUND ATTEMPT' };
+      if (momentum > 0.25) return { bias: 'BULLISH', structure: 'RANGE MIDLINE RECLAIM (Bullish Bias)' };
+      if (momentum < -0.25) return { bias: 'BEARISH', structure: 'RANGE MIDLINE LOSS (Bearish Bias)' };
+      return { bias: 'NEUTRAL', structure: 'RANGE / CONSOLIDATION (No Clear HTF Edge)' };
+    };
 
     if (closes.length < 20) {
+      const lvl = deriveFromLevels();
+      const isBullish = lvl.bias === 'BULLISH';
+      const isBearish = lvl.bias === 'BEARISH';
+      const trend = isBullish ? 'BULLISH HTF' : isBearish ? 'BEARISH HTF' : 'NEUTRAL / RANGE HTF';
       return {
-        trend: inDemand ? 'BULLISH HTF (DEMAND ZONE)' : (spec.defaultTrend || 'BULLISH HTF'),
-        marketStructure: inDemand ? 'HTF DEMAND BLOCK (Re-accumulation Setup)' : 'BULLISH BOS (Break of Structure)',
+        trend,
+        marketStructure: lvl.structure,
+        lastClose,
         ema20: null,
         ema50: null,
-        orderBlock: spec.htfKeyLevels ? spec.htfKeyLevels.orderBlock : lastClose * 0.99,
-        support: spec.htfKeyLevels ? spec.htfKeyLevels.support : lastClose * 0.98,
-        resistance: spec.htfKeyLevels ? spec.htfKeyLevels.resistance : lastClose * 1.02,
-        confluenceScore: 92,
-        isBullish: true,
-        isBearish: false,
-        inDemandZone: inDemand
+        orderBlock,
+        support,
+        resistance,
+        confluenceScore: isBullish || isBearish ? 78 : 55,
+        isBullish,
+        isBearish,
+        inDemandZone,
+        momentum: Math.round(momentum * 100) / 100
       };
     }
 
-    const p20 = closes.slice(-20).reduce((a, b) => a + b, 0) / Math.min(closes.length, 20);
-    const p50 = closes.slice(-50).reduce((a, b) => a + b, 0) / Math.min(closes.length, 50);
+    const p20 = closes.slice(-20).reduce((a, b) => a + b, 0) / 20;
+    const p50arr = closes.slice(-50);
+    const p50 = p50arr.reduce((a, b) => a + b, 0) / p50arr.length;
 
-    const isTrendBull = lastClose >= p20 && p20 >= p50;
-    const isTrendBear = lastClose <= p20 && p20 <= p50;
-    const isBull = isTrendBull || inDemand || (spec.defaultTrend && spec.defaultTrend.includes('BULLISH'));
-    const isBear = isTrendBear && !inDemand;
+    const emaBull = lastClose >= p20 && p20 >= p50;
+    const emaBear = lastClose <= p20 && p20 <= p50;
+    const lvl = deriveFromLevels();
 
-    const trend = inDemand 
-      ? 'BULLISH HTF (DEMAND ZONE ACCUMULATION)' 
-      : isTrendBull 
-      ? 'STRONG BULLISH HTF' 
-      : isTrendBear 
-      ? 'BEARISH HTF' 
-      : (spec.defaultTrend || 'CONSOLIDATION / RANGE');
+    let bias = 'NEUTRAL';
+    if (emaBull && momentum >= -0.15 && !belowDemand) bias = 'BULLISH';
+    else if (emaBear && momentum <= 0.15 && !inDemandZone) bias = 'BEARISH';
+    else if (lvl.bias === 'BEARISH' && momentum < -0.1) bias = 'BEARISH';
+    else if (lvl.bias === 'BULLISH' && momentum > 0.1) bias = 'BULLISH';
+    else if (momentum > 0.35) bias = 'BULLISH';
+    else if (momentum < -0.35) bias = 'BEARISH';
+    else bias = lvl.bias;
 
-    const marketStructure = inDemand
-      ? 'HTF DEMAND BLOCK (Liquidity Sweep & Accumulation)'
-      : isTrendBull 
-      ? 'BULLISH BOS (Higher Highs & Higher Lows)' 
-      : isTrendBear 
-      ? 'BEARISH BOS (Lower Lows & Lower Highs)' 
-      : 'CHoCH / EQUAL HIGHS-LOWS';
+    // Demand zone is only bullish if price action confirms (not falling through)
+    if (inDemandZone && momentum < -0.25) bias = 'BEARISH';
+    if (belowDemand) bias = 'BEARISH';
+
+    const isBullish = bias === 'BULLISH';
+    const isBearish = bias === 'BEARISH';
+
+    const trend = isBullish
+      ? (emaBull ? 'STRONG BULLISH HTF' : 'BULLISH HTF')
+      : isBearish
+      ? (emaBear ? 'STRONG BEARISH HTF' : 'BEARISH HTF')
+      : 'NEUTRAL / RANGE HTF';
+
+    const marketStructure = isBullish
+      ? (inDemandZone ? 'HTF DEMAND REBOUND (Accumulation Confirming)' : emaBull ? 'BULLISH BOS (Higher Highs & Higher Lows)' : 'BULLISH RECOVERY STRUCTURE')
+      : isBearish
+      ? (belowDemand ? 'BREAKDOWN BELOW DEMAND (Bearish Continuation)' : emaBear ? 'BEARISH BOS (Lower Lows & Lower Highs)' : 'BEARISH PRESSURE / DISTRIBUTION')
+      : lvl.structure;
 
     return {
       trend,
@@ -382,13 +444,14 @@
       lastClose,
       ema20: Math.round(p20 * 100) / 100,
       ema50: Math.round(p50 * 100) / 100,
-      orderBlock: spec.htfKeyLevels ? spec.htfKeyLevels.orderBlock : lastClose * 0.99,
-      support: spec.htfKeyLevels ? spec.htfKeyLevels.support : lastClose * 0.98,
-      resistance: spec.htfKeyLevels ? spec.htfKeyLevels.resistance : lastClose * 1.02,
-      confluenceScore: isBull || inDemand ? 92 : 60,
-      isBullish: isBull,
-      isBearish: isBear,
-      inDemandZone: inDemand
+      orderBlock,
+      support,
+      resistance,
+      confluenceScore: isBullish || isBearish ? 82 : 55,
+      isBullish,
+      isBearish,
+      inDemandZone,
+      momentum: Math.round(momentum * 100) / 100
     };
   }
 
@@ -550,7 +613,7 @@
     if (!Number.isFinite(px) || px <= 0) return null;
 
     // 1. HTF Market Structure Analysis (termasuk deteksi Demand Zone re-accumulation)
-    const htf = evaluateHtfStructure(assetKey, htfBars, px);
+    const htf = evaluateHtfStructure(assetKey, htfBars, px, { changePct });
 
     // 2. Risk Regime Context
     const risk = riskRegime || evaluateRiskRegime();
@@ -568,11 +631,11 @@
     const spike = detectPriceSpike(intradayBars, px);
 
     // 6. Quantitative Confluence Scoring
-    // Components: Macro (25%), Risk (25%), Anthropic (20%), HTF (30%)
+    // Components: Macro (25%), Risk (25%), Anthropic (20%), HTF (30%) + momentum micro adjustment
     let directionalSum = 0;
 
     // Macro contribution (-1.0 to +1.0)
-    const macroContr = (macroDir !== 0 ? macroDir : (changePct >= 0 ? 0.6 : -0.6)) * macroStrength * (spec.macroBeta || 0.5);
+    const macroContr = (macroDir !== 0 ? macroDir : 0) * macroStrength * (spec.macroBeta || 0.5);
     directionalSum += macroContr * config.macroWeight;
 
     // Risk contribution (-1.0 to +1.0)
@@ -584,31 +647,37 @@
     directionalSum += ipoContr * config.anthropicWeight;
 
     // HTF structure contribution (-1.0 to +1.0)
-    const htfContr = htf.isBullish ? 1.0 : htf.isBearish ? -1.0 : (spec.defaultTrend.includes('BULLISH') ? 0.8 : 0);
+    const htfContr = htf.isBullish ? 1.0 : htf.isBearish ? -1.0 : 0;
     directionalSum += htfContr * config.htfWeight;
 
-    // Synergy Confluence Bonus: Jika HTF + minimal 2 faktor searah
-    const activeContributors = [macroContr, riskContr, ipoContr, htfContr];
-    const posCount = activeContributors.filter(v => v > 0.1).length;
-    const negCount = activeContributors.filter(v => v < -0.1).length;
-    let synergyBonus = 0;
-    if (posCount >= 3 || negCount >= 3) {
-      synergyBonus = 0.18;
-    }
+    // Intraday/micro momentum contribution (real price action, prevents stale HTF bias)
+    const momentumContr = Math.max(-1, Math.min(1, (Number(changePct) || 0) / 1.2));
+    directionalSum += momentumContr * 0.15;
 
-    // Proximity to Demand Zone / Key Order Block bonus
+    // Synergy Confluence Bonus: Jika HTF + minimal 2 faktor searah
+    const activeContributors = [macroContr, riskContr, ipoContr, htfContr, momentumContr];
+    const posCount = activeContributors.filter(v => v > 0.12).length;
+    const negCount = activeContributors.filter(v => v < -0.12).length;
+    let synergyBonus = 0;
+    if (posCount >= 3 && directionalSum > 0) synergyBonus = 0.15;
+    if (negCount >= 3 && directionalSum < 0) synergyBonus = 0.15;
+
+    // Proximity to Demand Zone / Key Order Block bonus (only when direction aligns)
     let levelBonus = 0;
-    if (spec.demandZone && px >= spec.demandZone.low && px <= spec.demandZone.high * 1.01) {
-      levelBonus = 0.12;
+    if (spec.demandZone && px >= spec.demandZone.low * 0.995 && px <= spec.demandZone.high * 1.01) {
+      if (directionalSum > 0.05) levelBonus = 0.08;
+      else if (directionalSum < -0.05) levelBonus = -0.04; // demand failing
     }
+    const nearResistance = spec.htfKeyLevels && px >= spec.htfKeyLevels.resistance * 0.995;
+    if (nearResistance && directionalSum < -0.05) levelBonus += 0.05;
 
     // Total Confluence Magnitude
-    const totalMagnitude = Math.abs(directionalSum) + synergyBonus + levelBonus;
+    const totalMagnitude = Math.abs(directionalSum) + synergyBonus + Math.max(0, levelBonus);
     const convictionScore = Math.min(98, Math.max(35, Math.round(totalMagnitude * 100)));
 
-    // Determine Candidate Direction
-    const isCandidateBuy = directionalSum > 0.12 || (htf.isBullish && directionalSum >= -0.05);
-    const isCandidateSell = directionalSum < -0.12 || (htf.isBearish && directionalSum <= 0.05);
+    // Determine Candidate Direction - must align with real directional pressure
+    const isCandidateBuy = directionalSum >= 0.10 && !htf.isBearish;
+    const isCandidateSell = directionalSum <= -0.10 && !htf.isBullish;
     const candidateDir = isCandidateBuy ? 'BUY' : isCandidateSell ? 'SELL' : null;
 
     // Deteksi Fakeout dengan Arah Kandidat

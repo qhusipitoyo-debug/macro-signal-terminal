@@ -32,6 +32,7 @@
      ========================================================================== */
   const DEFAULT_CONFIG = {
     minConviction: 75,          // Ambang minimal sinyal valid & kuat (75 / 100)
+    cryptoMinConviction: 55,    // Ambang adaptif kripto 24/7 (tetap butuh konfluensi non-HTF)
     minImpact: 2,               // Minimal event impact (Medium / High)
     waitMin: 15,                // Delay konfirmasi 15m pasca-rilis untuk cegah false spike
     minReactAtr: 1.25,          // Reaksi harga minimal 1.25x ATR5m (cegah noise & chop)
@@ -543,24 +544,29 @@
     currentPrice = null,
     keyLevels = null,
     assetKey = '',
-    candidateDirection = null
+    candidateDirection = null,
+    allowCounterTrendCrypto = false
   } = {}) {
     let isFakeout = false;
     let fakeoutType = 'NONE';
     let reason = 'Aman: Tidak ada indikasi fakeout.';
 
     // 1. Konflik Arah Transaksi vs Struktur HTF (Counter-Trend Trap)
-    // Jika mencoba BUY saat struktur HTF sedang Bearish kuat menabrak Supply Resistance
-    if (candidateDirection === 'BUY' && htf && htf.isBearish && !htf.inDemandZone) {
-      isFakeout = true;
-      fakeoutType = 'HTF_BEARISH_RESISTANCE_TRAP';
-      reason = 'Jebakan Fakeout: Sinyal Buy dibatalkan karena menabrak Bearish Order Block D1.';
-    }
-    // Jika mencoba SELL saat harga justru berada di dalam Institutional Demand Zone HTF
-    else if (candidateDirection === 'SELL' && htf && (htf.isBullish || htf.inDemandZone)) {
-      isFakeout = true;
-      fakeoutType = 'HTF_DEMAND_BOUNCE_TRAP';
-      reason = 'Jebakan Fakeout: Sinyal Sell dibatalkan karena harga tertahan di Demand Zone D1.';
+    // Untuk kripto 24/7, counter-HTF diizinkan bila konfluensi non-HTF kuat (ditangani di gate),
+    // tapi tetap blokir jika jelas menabrak resistance/supply ekstrem.
+    if (!(allowCounterTrendCrypto && (assetKey === 'BTC/USD' || assetKey === 'ETH/USD'))) {
+      // Jika mencoba BUY saat struktur HTF sedang Bearish kuat menabrak Supply Resistance
+      if (candidateDirection === 'BUY' && htf && htf.isBearish && !htf.inDemandZone) {
+        isFakeout = true;
+        fakeoutType = 'HTF_BEARISH_RESISTANCE_TRAP';
+        reason = 'Jebakan Fakeout: Sinyal Buy dibatalkan karena menabrak Bearish Order Block D1.';
+      }
+      // Jika mencoba SELL saat harga justru berada di dalam Institutional Demand Zone HTF
+      else if (candidateDirection === 'SELL' && htf && (htf.isBullish || htf.inDemandZone)) {
+        isFakeout = true;
+        fakeoutType = 'HTF_DEMAND_BOUNCE_TRAP';
+        reason = 'Jebakan Fakeout: Sinyal Sell dibatalkan karena harga tertahan di Demand Zone D1.';
+      }
     }
 
     // 2. Konflik Fundamental vs Pergerakan Harga (Macro Fakeout)
@@ -662,6 +668,14 @@
     if (posCount >= 3 && directionalSum > 0) synergyBonus = 0.15;
     if (negCount >= 3 && directionalSum < 0) synergyBonus = 0.15;
 
+    // Crypto 24/7: bonus konfluensi non-HTF saat HTF berlawanan tapi makro/risk/IPO searah
+    const nonHtfPos = [macroContr, riskContr, ipoContr].filter(v => v > 0.08).length;
+    const nonHtfNeg = [macroContr, riskContr, ipoContr].filter(v => v < -0.08).length;
+    if (spec.cls === 'crypto') {
+      if (htf.isBearish && nonHtfPos >= 2) synergyBonus += 0.20;
+      if (htf.isBullish && nonHtfNeg >= 2) synergyBonus += 0.20;
+    }
+
     // Proximity to Demand Zone / Key Order Block bonus (only when direction aligns)
     let levelBonus = 0;
     if (spec.demandZone && px >= spec.demandZone.low * 0.995 && px <= spec.demandZone.high * 1.01) {
@@ -672,15 +686,51 @@
     if (nearResistance && directionalSum < -0.05) levelBonus += 0.05;
 
     // Total Confluence Magnitude
-    const totalMagnitude = Math.abs(directionalSum) + synergyBonus + Math.max(0, levelBonus);
+    let totalMagnitude = Math.abs(directionalSum) + synergyBonus + Math.max(0, levelBonus);
+    // Crypto 24/7 counter-HTF: jika makro/risk/IPO searah kuat, buka sinyal dengan conviction memadai
+    if (spec.cls === 'crypto') {
+      const bullNonHtf = htf.isBearish && nonHtfPos >= 2;
+      const bearNonHtf = htf.isBullish && nonHtfNeg >= 2;
+      if (bullNonHtf || bearNonHtf) {
+        const nonHtfMag = Math.abs(macroContr * config.macroWeight + riskContr * config.riskWeight + ipoContr * config.anthropicWeight + momentumContr * 0.15);
+        totalMagnitude = Math.max(totalMagnitude, nonHtfMag + 0.45 + (Math.max(nonHtfPos, nonHtfNeg) >= 3 ? 0.12 : 0));
+      }
+    }
     const convictionScore = Math.min(98, Math.max(35, Math.round(totalMagnitude * 100)));
 
     // Determine Candidate Direction - must align with real directional pressure
-    const isCandidateBuy = directionalSum >= 0.10 && !htf.isBearish;
-    const isCandidateSell = directionalSum <= -0.10 && !htf.isBullish;
+    const isCrypto = spec.cls === 'crypto';
+    const nonHtfBull = [macroContr, riskContr, ipoContr, momentumContr].filter(v => v > 0.08).length;
+    const nonHtfBear = [macroContr, riskContr, ipoContr, momentumContr].filter(v => v < -0.08).length;
+
+    let isCandidateBuy = directionalSum >= 0.10 && !htf.isBearish;
+    let isCandidateSell = directionalSum <= -0.10 && !htf.isBullish;
+
+    // Crypto 24/7: izinkan setup counter-HTF hanya bila konfluensi non-HTF kuat
+    if (isCrypto) {
+      if (!isCandidateBuy && htf.isBearish && directionalSum >= -0.12 && nonHtfBull >= 2) isCandidateBuy = true;
+      if (!isCandidateSell && htf.isBullish && directionalSum <= 0.12 && nonHtfBear >= 2) isCandidateSell = true;
+      // Jika konfluensi non-HTF kuat berlawanan dengan HTF, prioritaskan arah non-HTF
+      if (isCandidateBuy && isCandidateSell) {
+        if (nonHtfBull > nonHtfBear) isCandidateSell = false;
+        else if (nonHtfBear > nonHtfBull) isCandidateBuy = false;
+      } else if (htf.isBearish && isCandidateSell && nonHtfBull >= 2 && nonHtfBull > nonHtfBear) {
+        // Hindari SELL yang bertabrakan dengan demand zone saat makro/risk/IPO bullish
+        isCandidateSell = false;
+        isCandidateBuy = true;
+      } else if (htf.isBullish && isCandidateBuy && nonHtfNeg >= 2 && nonHtfNeg > nonHtfPos) {
+        isCandidateBuy = false;
+        isCandidateSell = true;
+      }
+    }
     const candidateDir = isCandidateBuy ? 'BUY' : isCandidateSell ? 'SELL' : null;
 
     // Deteksi Fakeout dengan Arah Kandidat
+    const counterTrendCrypto =
+      isCrypto && (
+        (candidateDir === 'BUY' && htf.isBearish) ||
+        (candidateDir === 'SELL' && htf.isBullish)
+      );
     const fakeout = detectFakeout({
       macroSurprise,
       changePct,
@@ -688,17 +738,24 @@
       currentPrice: px,
       keyLevels: spec.htfKeyLevels,
       assetKey,
-      candidateDirection: candidateDir
+      candidateDirection: candidateDir,
+      allowCounterTrendCrypto: counterTrendCrypto
     });
 
     // 7. FILTERS & QUALITY GATES (Menyaring agar HANYA muncul sinyal yang valid & kuat)
     let isSignalLocked = false;
     let signalDirection = null; // 'BUY' | 'SELL' | 'WAITING'
     let filterReason = null;
+    const minConviction = isCrypto ? (config.cryptoMinConviction || config.minConviction) : config.minConviction;
+    const counterTrendLocked =
+      isCrypto && (
+        (isCandidateBuy && htf.isBearish) ||
+        (isCandidateSell && htf.isBullish)
+      );
 
-    // Gate 1: Conviction Threshold Gate (>= 75%)
-    if (convictionScore < config.minConviction) {
-      filterReason = `Conviction ${convictionScore}% di bawah batas ambang terkalibrasi (${config.minConviction}%). Menunggu konfirmasi data lebih kuat.`;
+    // Gate 1: Conviction Threshold Gate
+    if (convictionScore < minConviction) {
+      filterReason = `Conviction ${convictionScore}% di bawah batas ambang terkalibrasi (${minConviction}%). Menunggu konfirmasi data lebih kuat.`;
     }
     // Gate 2: Spike Guard (Mencegah terjebak di spike liar yang belum retrace)
     else if (spike.isViolentSpike) {
@@ -708,11 +765,11 @@
     else if (fakeout.isFakeout) {
       filterReason = `Filter Fakeout Aktif: ${fakeout.reason}`;
     }
-    // Gate 4: HTF Strict Alignment Gate (No counter-trend trading)
+    // Gate 4: HTF Alignment Gate (crypto 24/7 boleh counter-HTF jika konfluensi non-HTF kuat)
     else if (config.requireHtfConfluence) {
-      if (isCandidateBuy && htf.isBearish) {
+      if (isCandidateBuy && htf.isBearish && !isCrypto) {
         filterReason = `Konflik Struktur: Sinyal Buy dibatalkan karena bertentangan dengan Arah HTF Bearish.`;
-      } else if (isCandidateSell && htf.isBullish) {
+      } else if (isCandidateSell && htf.isBullish && !isCrypto) {
         filterReason = `Konflik Struktur: Sinyal Sell dibatalkan karena bertentangan dengan Arah HTF Bullish.`;
       } else if (isCandidateBuy || isCandidateSell) {
         isSignalLocked = true;

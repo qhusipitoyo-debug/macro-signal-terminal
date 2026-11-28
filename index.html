@@ -453,12 +453,12 @@
           <input type="range" id="inputConviction" min="65" max="90" value="75" step="1">
         </div>
         <div class="slider-group">
-          <label><span>Retracement Limit OTE</span> <b id="valRetrace">38.2% (OTE)</b></label>
-          <input type="range" id="inputRetrace" min="25" max="61" value="38" step="1">
+          <label><span>Retracement Limit OTE (62–79%, sweet spot 70.5%)</span> <b id="valRetrace">70% (OTE)</b></label>
+          <input type="range" id="inputRetrace" min="50" max="79" value="70" step="1">
         </div>
         <div class="slider-group">
-          <label><span>Bobot Sentimen IPO Anthropic</span> <b id="valAnthropic">20%</b></label>
-          <input type="range" id="inputAnthropic" min="10" max="40" value="20" step="5">
+          <label><span>Bobot Sentimen IPO Anthropic (max 5%)</span> <b id="valAnthropic">5%</b></label>
+          <input type="range" id="inputAnthropic" min="0" max="10" value="5" step="5">
         </div>
         <div class="slider-group">
           <label><span>Masa Berlaku Sinyal (TTL)</span> <b id="valTtl">180 Menit (3 Jam)</b></label>
@@ -995,7 +995,7 @@
 
       inRetr.addEventListener('input', e => {
         const val = parseInt(e.target.value);
-        $('#valRetrace').textContent = `${val}% (OTE)`;
+        $('#valRetrace').textContent = `${val}% (OTE ${(val / 100).toFixed(2)})`;
         APP_CONFIG.retraceOTE = val / 100;
         clearSignalCache();
         renderAllSignals();
@@ -1004,7 +1004,7 @@
       inAnth.addEventListener('input', e => {
         const val = parseInt(e.target.value);
         $('#valAnthropic').textContent = `${val}%`;
-        APP_CONFIG.anthropicWeight = val / 100;
+        APP_CONFIG.anthropicWeight = Math.min(val / 100, 0.05);
         clearSignalCache();
         renderAllSignals();
       });
@@ -1365,7 +1365,8 @@
         if (!item || !tickEl) continue;
 
         const session = getMarketSession(key);
-        const quote = getActiveQuote(key, item.price);
+        const pxVal = key === 'DXY' ? resolveMarketPx('DXY', item) : item.price;
+        const quote = getActiveQuote(key, pxVal);
         const priceStr = formatAssetPrice(key, quote.brokerMid);
         
         tickEl.textContent = priceStr;
@@ -1576,6 +1577,19 @@
       `;
     }
 
+    // Resolve authoritative price for an asset: prefer last bar close, fallback to live item price
+    function resolveMarketPx(key, item) {
+      const srcPairs = LIVE_DATA.htf && LIVE_DATA.htf.pairs ? LIVE_DATA.htf.pairs : {};
+      const src = srcPairs[key];
+      const bars = (src && Array.isArray(src.bars) && src.bars.length) ? src.bars : (item && Array.isArray(item.bars) && item.bars.length ? item.bars : null);
+      if (bars && bars.length) {
+        const last = bars[bars.length - 1];
+        const lc = Number(last && last.c);
+        if (Number.isFinite(lc) && lc > 0) return lc;
+      }
+      return item ? item.price : null;
+    }
+
     function renderMacroDeck() {
       const pairs = LIVE_DATA.markets && LIVE_DATA.markets.pairs ? LIVE_DATA.markets.pairs : {};
       const sent = LIVE_DATA.sentiment || {};
@@ -1593,8 +1607,9 @@
       const yEl = document.getElementById('macroYieldVal');
       const ySub = document.getElementById('macroYieldSub');
       if (yEl && Number.isFinite(us10y.price)) {
-        const chg = Number(us10y.changePct) || 0;
-        yEl.innerHTML = `${us10y.price.toFixed(3)}% <small style="font-size:11px; color:${chg >= 0 ? 'var(--green)' : 'var(--red)'};">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</small>${staleTag}`;
+        const chgAbs = Number(us10y.previousClose) > 0 ? Number(us10y.price) - Number(us10y.previousClose) : Number(us10y.changePct) || 0;
+        const chgBps = chgAbs * 100;
+        yEl.innerHTML = `${Number(us10y.price).toFixed(3)}% <small style="font-size:11px; color:${chgBps >= 0 ? 'var(--green)' : 'var(--red)'};">+${chgBps.toFixed(2)} bps</small>${staleTag}`;
       }
       if (ySub && dr.yield) {
         ySub.textContent = `Yield Riil: ${Number(dr.yield.realTenYr || 2.79).toFixed(2)}% (Z: ${Number(dr.yield.zReal || 0).toFixed(2)})`;
@@ -1602,9 +1617,11 @@
 
       const dEl = document.getElementById('macroDxyVal');
       const dSub = document.getElementById('macroDxySub');
-      if (dEl && Number.isFinite(dxy.price)) {
-        const chg = Number(dxy.changePct) || 0;
-        dEl.innerHTML = `${dxy.price.toFixed(3)} <small style="font-size:11px; color:${chg >= 0 ? 'var(--green)' : 'var(--red)'};">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</small>${staleTag}`;
+      const dxyPx = resolveMarketPx('DXY', dxy);
+      if (dEl && Number.isFinite(dxyPx)) {
+        const chgAbs = Number(dxy.previousClose) > 0 ? Number(dxyPx) - Number(dxy.previousClose) : Number(dxy.changePct) || 0;
+        const chgBps = chgAbs * 100;
+        dEl.innerHTML = `${Number(dxyPx).toFixed(3)} <small style="font-size:11px; color:${chgBps >= 0 ? 'var(--green)' : 'var(--red)'};">+${chgBps.toFixed(2)} bps</small>${staleTag}`;
       }
       if (dSub && dr.dxy) {
         const z = Number(dr.dxy.z || 0);
@@ -1755,6 +1772,58 @@
           SIGNAL_CACHE[assetKey] = freshSignal;
         } else {
           delete SIGNAL_CACHE[assetKey];
+        }
+
+        // Mode Live: for closed traditional markets (weekend/holiday), disable signal generation
+        const _specEarly = MacroSignalEngine.TARGET_ASSETS[assetKey];
+        const _isCryptoEarly = _specEarly && _specEarly.cls === 'crypto';
+        const _sessEarly = getMarketSession(assetKey, new Date(now));
+        const _activeEarly = _sessEarly.isOpen || APP_CONFIG.simulateClosedMarkets;
+
+        if (!_isCryptoEarly && !_activeEarly) {
+          delete SIGNAL_CACHE[assetKey];
+          signal = {
+            assetKey,
+            assetName: _specEarly ? _specEarly.name : assetKey,
+            currentPrice: item.price,
+            changePct: item.changePct,
+            signalStatus: 'WAIT_NO_TRADE',
+            signalDirection: 'WAIT / NO TRADE',
+            isLocked: false,
+            compositeScore: 0,
+            compositeSign: 0,
+            htfSign: 0,
+            isAligned: false,
+            compositeBreakdown: { htf: 0, macro: 0, risk: 0, ipo: 0, momentum: 0, weekendCryptoMode: _isCryptoEarly },
+            convictionScore: 0,
+            convictionLabel: 'WAIT / NO TRADE',
+            filterReason: `\u23f8\ufe0f Pasar Terkunci (${_sessEarly.statusLabel || 'TUTUP'}) \u2014 Mode Live: Sinyal dinonaktifkan untuk instrumen non-kripto yang sedang libur. Aktifkan "Simulasi Tick Pasar Libur" untuk menguji setup.`,
+            levels: null,
+            expiration: null,
+            htf: {
+              htfScore: 0,
+              trend: 'NEUTRAL (AKUMULASI)',
+              marketStructure: 'Pasar Terkunci / Libur',
+              zoneStatus: 'CLOSED',
+              tfBreakdown: { daily: 0, h4: 0, h1: 0 },
+              isBullish: false,
+              isBearish: false,
+              inDemandZone: false,
+              momentum: 0,
+              lastClose: item.price,
+              orderBlock: null,
+              support: null,
+              resistance: null
+            },
+            spikeGuard: { state: 'NORMAL', isViolentSpike: false, spikeZ: 0, wickFadeRatio: 0, label: 'Normal Volatility', note: 'Mode pasar terkunci.' },
+            fakeoutGuard: { isFakeout: false, fakeoutType: 'NONE', reason: 'Aman: mode pasar terkunci (sinyal dinonaktifkan).' },
+            riskRegime: risk,
+            anthropicImpact: anthropic,
+            capitalRotation: LIVE_DATA.capitalRotation,
+            confluenceChecklist: [
+              { factor: 'Sesi Pasar', status: _sessEarly.statusLabel || 'TUTUP', passed: false, note: 'Mode Live: sinyal dinonaktifkan untuk instrumen non-kripto yang sedang libur.' }
+            ]
+          };
         }
 
         if (!signal) continue;
@@ -2134,7 +2203,11 @@
       }
       if ($('#statWinDetail')) {
         const rangeTxt = s.ci_95 ? ` · 95% CI [${s.ci_95.low}%–${s.ci_95.high}%]` : '';
-        $('#statWinDetail').textContent = `${s.wins} Profit (TP2: ${s.tp2_hits}, TP1+BE: ${s.tp1_be_hits}) / ${s.losses} Loss${rangeTxt}`;
+        const nTrades = Number(s.total_signals) || 0;
+        const winDetailTxt = `${s.wins} Profit (TP2: ${s.tp2_hits}, TP1+BE: ${s.tp1_be_hits}) / ${s.losses} Loss${rangeTxt}`;
+        $('#statWinDetail').textContent = nTrades > 0 && nTrades < 30
+          ? `${winDetailTxt} — PERHATIAN: Sampel kecil (n=${nTrades}), interpretasi awal bersifat indikatif.`
+          : winDetailTxt;
       }
       if ($('#statProfitFactor')) $('#statProfitFactor').textContent = s.profit_factor;
       if ($('#statGrossDetail')) $('#statGrossDetail').textContent = `Gross: +${s.gross_win_r}R / -${s.gross_loss_r}R`;
@@ -2153,9 +2226,8 @@
         $('#statExpectancy').style.color = s.expectancy_r >= 0 ? 'var(--green)' : 'var(--red)';
       }
       if ($('#statOosNote')) {
-        $('#statOosNote').textContent = `${data.methodology || 'Walk-Forward 70/30 OOS'}. Catatan: Uji historis ini hanya memakai bar D1 (tanpa histori kejutan makro/aliran ETF/intraday H1). Jika PF < 1.0 pada D1 murni, artinya filter makro, rezim, & konfirmasi H1 wajib aktif sebelum entry.`;
+        $('#statOosNote').textContent = `${data.methodology || 'Walk-Forward 70/30 OOS'}. Catatan: Uji historis ini hanya memakai bar D1 (tanpa histori kejutan makro/aliran ETF/intraday H1). Jika PF < 1.0 pada D1 murni, artinya filter makro, rezim, & konfirmasi H1 wajib aktif sebelum entry. Menampilkan hasil berlabel "Out-of-Sample" namun memakai data D1 saja — interpretasi butuh minimal 200+ trade & out-of-sample validation lebih lanjut.`;
       }
-
       // Render Table Breakdown by Pair
       const tableBody = $('#statsTableBody');
       if (tableBody && data.by_pair) {

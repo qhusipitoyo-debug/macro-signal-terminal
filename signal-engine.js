@@ -37,12 +37,13 @@
     waitMin: 15,                // Delay konfirmasi 15m pasca-rilis untuk cegah false spike
     minReactAtr: 1.25,          // Reaksi harga minimal 1.25x ATR5m (cegah noise & chop)
     atrPeriod: 14,
-    retraceOTE: 0.382,          // Retracement Optimal Trade Entry (OTE 38.2% - 50%)
+    retraceOTE: 0.70,           // Retracement Optimal Trade Entry (OTE 62%-79%, sweet spot 70.5%)
     slBufferAtr: 0.35,          // Buffer SL di balik struktur swing/impuls
     tp1R: 1.5,                  // Target TP1: 1.5R (tutup 50% lot + SL ke Breakeven)
     tp2R: 3.0,                  // Target TP2: 3.0R (full runner swing target)
     defaultTtlMin: 180,         // Masa berlaku sinyal (TTL) default: 3 jam (180 menit)
-    anthropicWeight: 0.20,      // Bobot katalis sentimen IPO Anthropic
+    anthropicWeight: 0.05,      // Bobot katalis sentimen IPO Anthropic (dikecilkan dari 20% -> 5% per validasi: event tunggal belum terverifikasi)
+    anthropicMaxWeight: 0.05,   // Cap maksimal bobot IPO katalis (peringatan: katalis tunggal, bukan faktor berulang)
     macroWeight: 0.25,          // Bobot faktor makro/mikro
     riskWeight: 0.25,           // Bobot rezim Risk On / Off
     htfWeight: 0.30,            // Bobot keselarasan Arah HTF (D1/H4)
@@ -238,8 +239,8 @@
     let tradComponents = [];
 
     // 1. S&P 500 & Nasdaq Momentum (Traditional Equities)
-    const spChg = indicesRates.US500 ? Number(indicesRates.US500.changePct) : 1.60;
-    const nasChg = indicesRates.NAS100 ? Number(indicesRates.NAS100.changePct) : 1.82;
+    const spChg = indicesRates.US500 ? Number(indicesRates.US500.changePct) : 0;
+    const nasChg = indicesRates.NAS100 ? Number(indicesRates.NAS100.changePct) : 0;
     if (Number.isFinite(spChg)) {
       const spScore = Math.min(1.0, Math.max(-1.0, spChg / 1.5));
       tradScore += spScore * 0.40;
@@ -253,7 +254,7 @@
 
     // 2. Treasury Yield
     const yield1d = sentimentData && sentimentData.drivers && sentimentData.drivers.yield
-      ? Number(sentimentData.drivers.yield.tenYrChange1d) : 1.82;
+      ? Number(sentimentData.drivers.yield.tenYrChange1d) : 0;
     if (Number.isFinite(yield1d)) {
       const yScore = Math.min(1.0, Math.max(-1.0, yield1d / 2.0));
       tradScore += yScore * 0.20;
@@ -262,8 +263,8 @@
     tradScore = Math.min(1.0, Math.max(-1.0, tradScore));
 
     // 3. Live Crypto Drivers (24/7 — active even on weekends)
-    const btcChg = cryptoChange['BTC/USD'] != null ? Number(cryptoChange['BTC/USD']) : -1.08;
-    const ethChg = cryptoChange['ETH/USD'] != null ? Number(cryptoChange['ETH/USD']) : -2.06;
+    const btcChg = cryptoChange['BTC/USD'] != null ? Number(cryptoChange['BTC/USD']) : 0;
+    const ethChg = cryptoChange['ETH/USD'] != null ? Number(cryptoChange['ETH/USD']) : 0;
     const btcMomScore = Number.isFinite(btcChg) ? Math.min(1.0, Math.max(-1.0, btcChg / 3.0)) : 0;
     const ethMomScore = Number.isFinite(ethChg) ? Math.min(1.0, Math.max(-1.0, ethChg / 4.0)) : 0;
     const fearGreed = sentimentData && sentimentData.crypto && Number.isFinite(Number(sentimentData.crypto.score))
@@ -847,7 +848,8 @@
     const wHtf = isCrypto && !isTradOpen ? 0.38 : config.htfWeight;
     const wMacro = isCrypto && !isTradOpen ? 0.22 : config.macroWeight;
     const wRisk = isCrypto && !isTradOpen ? 0.28 : config.riskWeight;
-    const wIpo = isCrypto && !isTradOpen ? 0.12 : config.anthropicWeight;
+    const ipoWeight = Math.min(Number(config.anthropicWeight) || 0, Number(config.anthropicMaxWeight) || 0.05);
+    const wIpo = isCrypto && !isTradOpen ? Math.min(0.12, ipoWeight) : ipoWeight;
     const wSum = wHtf + wMacro + wRisk + wIpo || 1;
 
     const htfContr = htf.htfScore; // numeric [-1, +1]
@@ -880,7 +882,7 @@
     const extraConfluence = isAligned
       ? (((compositeSign * macroContr > 0.08) ? 3 : 0) + ((compositeSign * riskContr > 0.08) ? 3 : 0))
       : 0;
-    const convictionScore = isAligned
+    let convictionScore = isAligned
       ? Math.min(98, Math.max(60, Math.round(62 + Math.min(1.0, alignedStrength / 0.65) * 30 + extraConfluence)))
       : Math.min(72, Math.max(25, Math.round(35 + Math.abs(compositeScore) * 45)));
 
@@ -901,6 +903,7 @@
 
     // 8. EXPLICIT QUALITY & ALIGNMENT GATES -> WAIT / NO TRADE when unaligned
     let isSignalLocked = false;
+    let macroConflict = false;
     let signalDirection = null;
     let filterReason = null;
 
@@ -913,7 +916,7 @@
       const compLbl = compositeSign > 0 ? 'BULLISH' : 'BEARISH';
       filterReason = `WAIT / NO TRADE: Konflik Arah — HTF ${htfLbl} (${htf.htfScore >= 0 ? '+' : ''}${htf.htfScore.toFixed(2)}) bertentangan dengan Skor Komposit ${compLbl} (${compositeScore >= 0 ? '+' : ''}${compositeScore.toFixed(2)}).`;
     } else if (convictionScore < config.minConviction) {
-      filterReason = `WAIT / NO TRADE: Conviction ${convictionScore}% di bawah ambang minimal (${config.minConviction}%).`;
+      filterReason = `WAIT / NO TRADE: Conviction ${convictionScore}% di bawah ambang minimal (${config.minConviction}%).${macroConflict ? ' Konflik makro/HTF terdeteksi -> konflik dimitigasi (conviction dikurangi). Cek ulang faktor makro.' : ''}`;
     } else if (spike.isViolentSpike) {
       filterReason = `WAIT / NO TRADE (Filter Spike): Lonjakan impulsif abnormal (Z: ${spike.spikeZ}x ATR).`;
     } else if (fakeout.isFakeout) {
@@ -921,6 +924,16 @@
     } else {
       isSignalLocked = true;
       signalDirection = candidateDir;
+    }
+
+    // Macro Conflict Resolution: HTF/Momentum aligned tapi faktor makro bertentangan kuat
+    // -> kurangi conviction (jangan langsung blokir; biarkan gate menilai ulang ambang).
+    if (isSignalLocked && signalDirection && Number.isFinite(macroContr)) {
+      const macroOpposes = (signalDirection === 'BUY' && macroContr <= -0.30) || (signalDirection === 'SELL' && macroContr >= 0.30);
+      if (macroOpposes) {
+        macroConflict = true;
+        convictionScore = Math.round(convictionScore * 0.75);
+      }
     }
 
     function htfScoreSafe(v) { return Number.isFinite(v) ? v : 0; }

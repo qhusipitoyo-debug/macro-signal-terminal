@@ -693,6 +693,44 @@
       </div>
     </div>
 
+    <!-- Capital Rotation / BTC Dominance Strategy (Crypto Only) -->
+    <div class="panel-box" style="margin-top:24px;">
+      <div class="panel-header">
+        <div>
+          <div class="eyebrow">Strategi Kripto Tambahan (Konservatif)</div>
+          <h3>Capital Rotation / BTC Dominance (7D)</h3>
+        </div>
+        <span class="htf-badge neu" id="rotationBadge">LOADING</span>
+      </div>
+      <p style="color:var(--muted); font-size:12px; margin-bottom:10px;">
+        Diadaptasi dari strategi <b>BTC Dominance / Capital Rotation</b> (repo yongkangc). Digunakan sebagai <b>konfluensi/warning</b> kripto, bukan sinyal tunggal.
+        Exit warning: ETH.D turun &gt; 0.3% / 7D atau BTC.D naik &gt; 0.3% / 7D.
+      </p>
+      <div style="display:grid; grid-template-columns: repeat(4, minmax(0,1fr)); gap:10px; font-size:12px;">
+        <div style="background:rgba(4,15,23,0.5); padding:10px; border-radius:10px; border-left:3px solid var(--amber);">
+          <div style="color:var(--muted);">BTC Dominance</div>
+          <b id="rotBtcD" class="mono">-</b>
+          <div id="rotBtcD7" style="color:var(--muted); font-size:11px;">7D: -</div>
+        </div>
+        <div style="background:rgba(4,15,23,0.5); padding:10px; border-radius:10px; border-left:3px solid #627eea;">
+          <div style="color:var(--muted);">ETH Dominance</div>
+          <b id="rotEthD" class="mono">-</b>
+          <div id="rotEthD7" style="color:var(--muted); font-size:11px;">7D: -</div>
+        </div>
+        <div style="background:rgba(4,15,23,0.5); padding:10px; border-radius:10px; border-left:3px solid #14f195;">
+          <div style="color:var(--muted);">SOL Dominance</div>
+          <b id="rotSolD" class="mono">-</b>
+          <div id="rotSolD7" style="color:var(--muted); font-size:11px;">7D: -</div>
+        </div>
+        <div style="background:rgba(4,15,23,0.5); padding:10px; border-radius:10px; border-left:3px solid var(--aqua);">
+          <div style="color:var(--muted);">Status Rotasi</div>
+          <b id="rotStatus">-</b>
+          <div id="rotNote" style="color:var(--muted); font-size:11px; line-height:1.35;">Menunggu data...</div>
+        </div>
+      </div>
+      <div id="rotSource" style="margin-top:8px; font-size:10.5px; color:var(--muted);">Source: -</div>
+    </div>
+
     <!-- Section 3: THE CALIBRATED SIGNALS HUB (Sinyal Terkunci & Masa Expired) -->
     <div class="panel-box" style="margin-top:24px;">
       <div class="panel-header">
@@ -888,7 +926,8 @@
       sentiment: null,
       htf: null,
       calendar: [],
-      backtest: null
+      backtest: null,
+      capitalRotation: null
     };
 
     // Real-time clock update (WITA & UTC)
@@ -1157,17 +1196,93 @@
       });
     }
 
+    async function fetchCapitalRotation() {
+      const symbols = { BTC: 'BTCUSDT', ETH: 'ETHUSDT', SOL: 'SOLUSDT' };
+      const endpoints = [
+        'https://data-api.binance.vision/api/v3/klines',
+        'https://api.binance.com/api/v3/klines'
+      ];
+      const fetchKlines = async (symbol) => {
+        for (const base of endpoints) {
+          try {
+            const r = await fetch(`${base}?symbol=${symbol}&interval=1d&limit=8`, { cache: 'no-store' });
+            if (!r.ok) continue;
+            const rows = await r.json();
+            if (Array.isArray(rows) && rows.length >= 2) return rows;
+          } catch (e) { /* try next */ }
+        }
+        return null;
+      };
+      try {
+        const [btcK, ethK, solK] = await Promise.all([fetchKlines(symbols.BTC), fetchKlines(symbols.ETH), fetchKlines(symbols.SOL)]);
+        if (!btcK || !ethK) throw new Error('missing klines');
+        const closeAt = (rows, idxFromEnd) => {
+          const i = rows.length - 1 - idxFromEnd;
+          if (i < 0) return null;
+          const v = Number(rows[i][4]); // close
+          return Number.isFinite(v) ? v : null;
+        };
+        const nowB = closeAt(btcK, 0), nowE = closeAt(ethK, 0), nowS = solK ? closeAt(solK, 0) : null;
+        const d7B = closeAt(btcK, 7) ?? closeAt(btcK, btcK.length - 1);
+        const d7E = closeAt(ethK, 7) ?? closeAt(ethK, ethK.length - 1);
+        const d7S = solK ? (closeAt(solK, 7) ?? closeAt(solK, solK.length - 1)) : null;
+        const dom = (b, e, s) => {
+          const total = (b || 0) + (e || 0) + (s || 0);
+          if (!total) return { btcD: null, ethD: null, solD: null };
+          return {
+            btcD: b / total * 100,
+            ethD: e / total * 100,
+            solD: s != null ? (s / total * 100) : null
+          };
+        };
+        const cur = dom(nowB, nowE, nowS);
+        const prev = dom(d7B, d7E, d7S);
+        const diff = (a, b) => (Number.isFinite(a) && Number.isFinite(b)) ? (a - b) : null;
+        LIVE_DATA.capitalRotation = {
+          ok: true,
+          ts: Date.now(),
+          btcD: cur.btcD, ethD: cur.ethD, solD: cur.solD,
+          btcD7dChange: diff(cur.btcD, prev.btcD),
+          ethD7dChange: diff(cur.ethD, prev.ethD),
+          solD7dChange: diff(cur.solD, prev.solD),
+          source: 'Binance daily klines (BTC+ETH+SOL proxy dominance)'
+        };
+      } catch (e) {
+        // Fallback: proxy from current BTC/ETH only, no 7d change
+        try {
+          const pairs = LIVE_DATA.markets && LIVE_DATA.markets.pairs ? LIVE_DATA.markets.pairs : {};
+          const b = pairs['BTC/USD'] ? Number(pairs['BTC/USD'].price) : null;
+          const epx = pairs['ETH/USD'] ? Number(pairs['ETH/USD'].price) : null;
+          if (Number.isFinite(b) && Number.isFinite(epx)) {
+            const total = b + epx;
+            LIVE_DATA.capitalRotation = {
+              ok: true, ts: Date.now(),
+              btcD: b / total * 100, ethD: epx / total * 100, solD: null,
+              btcD7dChange: null, ethD7dChange: null, solD7dChange: null,
+              source: 'Proxy BTC+ETH only (7D unavailable)'
+            };
+          } else {
+            LIVE_DATA.capitalRotation = { ok: false, error: String(e) };
+          }
+        } catch (_) {
+          LIVE_DATA.capitalRotation = { ok: false, error: String(e) };
+        }
+      }
+      return LIVE_DATA.capitalRotation;
+    }
+
     // Load Data Files
     async function loadAllData() {
       try {
-        const [rMarkets, rIndices, rCrypto, rSentiment, rHtf, rCal, rStats] = await Promise.allSettled([
+        const [rMarkets, rIndices, rCrypto, rSentiment, rHtf, rCal, rStats, rRot] = await Promise.allSettled([
           fetch(`data/markets.json?v=${Date.now()}`).then(r => r.json()),
           fetch(`data/indices.json?v=${Date.now()}`).then(r => r.json()),
           fetch(`data/crypto.json?v=${Date.now()}`).then(r => r.json()),
           fetch(`data/sentiment.json?v=${Date.now()}`).then(r => r.json()),
           fetch(`data/htf.json?v=${Date.now()}`).then(r => r.json()),
           fetch(`data/calendar.json?v=${Date.now()}`).then(r => r.json()),
-          fetch(`data/backtest-stats.json?v=${Date.now()}`).then(r => r.json())
+          fetch(`data/backtest-stats.json?v=${Date.now()}`).then(r => r.json()),
+          fetchCapitalRotation()
         ]);
 
         if (rMarkets.status === 'fulfilled') {
@@ -1199,6 +1314,7 @@
         if (rHtf.status === 'fulfilled') LIVE_DATA.htf = rHtf.value;
         if (rCal.status === 'fulfilled') LIVE_DATA.calendar = rCal.value;
         if (rStats.status === 'fulfilled') LIVE_DATA.backtest = rStats.value;
+        if (rRot.status === 'fulfilled' && rRot.value) LIVE_DATA.capitalRotation = rRot.value;
 
         updateTicker();
         renderAllSignals();
@@ -1496,6 +1612,7 @@
           macroSurprise,
           riskRegime: risk,
           anthropicCatalyst: anthropic,
+          capitalRotation: LIVE_DATA.capitalRotation,
           config: APP_CONFIG,
           now
         });
@@ -1728,6 +1845,7 @@
       renderHtfMatrixTable(signalsByAsset);
       renderRiskRegimePanel(risk);
       renderAnthropicPanel(anthropic);
+      renderCapitalRotationPanel(LIVE_DATA.capitalRotation);
     }
 
     function renderAnthropicPanel(anthropic) {
@@ -1749,6 +1867,45 @@
             <span style="font-size:10.5px; color:var(--muted);">${esc(it.explanation || '')}</span>
           </div>`;
       }).join('');
+    }
+
+    function renderCapitalRotationPanel(rot) {
+      const setTxt = (id, txt) => { const el = document.getElementById(id); if (el) el.textContent = txt; };
+      const fmtPct = (v, d=2) => Number.isFinite(v) ? `${v.toFixed(d)}%` : '-';
+      const fmtChg = (v) => Number.isFinite(v) ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}% / 7D` : '7D: n/a';
+      const badge = document.getElementById('rotationBadge');
+      if (!rot || !rot.ok) {
+        if (badge) { badge.className = 'htf-badge neu'; badge.textContent = 'UNAVAILABLE'; }
+        setTxt('rotStatus', 'Data rotasi tidak tersedia');
+        setTxt('rotNote', 'Fallback/endpoint dominance tidak tersedia.');
+        return;
+      }
+      setTxt('rotBtcD', fmtPct(rot.btcD));
+      setTxt('rotEthD', fmtPct(rot.ethD));
+      setTxt('rotSolD', fmtPct(rot.solD));
+      setTxt('rotBtcD7', fmtChg(rot.btcD7dChange));
+      setTxt('rotEthD7', fmtChg(rot.ethD7dChange));
+      setTxt('rotSolD7', fmtChg(rot.solD7dChange));
+      const btcUp = Number.isFinite(rot.btcD7dChange) && rot.btcD7dChange > 0.3;
+      const ethDown = Number.isFinite(rot.ethD7dChange) && rot.ethD7dChange < -0.3;
+      const solDown = Number.isFinite(rot.solD7dChange) && rot.solD7dChange < -0.2;
+      const btcDown = Number.isFinite(rot.btcD7dChange) && rot.btcD7dChange < -0.2;
+      let status = 'NETRAL / CAMPURAN';
+      let note = 'Tidak ada sinyal rotasi dominan; gunakan sebagai konfluensi tambahan.';
+      let cls = 'neu';
+      if (btcUp || ethDown || solDown) {
+        status = 'EXIT WARNING (ROTASI KELUAR ALT)';
+        note = 'Dominasi BTC naik atau dominasi ETH/SOL melemah. Untuk kripto, hindari entry agresif; jaga risk management.';
+        cls = 'bear';
+      } else if (btcDown) {
+        status = 'ALT ROTATION SUPPORT';
+        note = 'BTC.D melemah 7D; aliran berpotensi ke alt. Tetap wajib konfluensi HTF/momentum sebelum BUY.';
+        cls = 'bull';
+      }
+      if (badge) { badge.className = `htf-badge ${cls}`; badge.textContent = status; }
+      setTxt('rotStatus', status);
+      setTxt('rotNote', note);
+      setTxt('rotSource', `Source: ${rot.source || '-'} | Updated: ${new Date(rot.ts || Date.now()).toLocaleString('id-ID')}`);
     }
 
     function renderRiskRegimePanel(risk) {
@@ -1782,6 +1939,10 @@
       const signal = cached || MacroSignalEngine.generateCalibratedSignal({
         assetKey,
         currentPrice: item.price,
+        changePct: item.changePct,
+        intradayBars: item.bars || [],
+        macroSurprise: getActiveMacroSurprise(),
+        capitalRotation: LIVE_DATA.capitalRotation,
         config: APP_CONFIG
       });
 

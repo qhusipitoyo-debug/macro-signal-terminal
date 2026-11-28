@@ -609,11 +609,13 @@
     macroSurprise = null,
     riskRegime = null,
     anthropicCatalyst = null,
+    capitalRotation = null,
     config = DEFAULT_CONFIG,
     now = Date.now()
   }) {
     const spec = TARGET_ASSETS[assetKey];
     if (!spec) return null;
+    const isCrypto = spec.cls === 'crypto';
 
     const px = Number(currentPrice);
     if (!Number.isFinite(px) || px <= 0) return null;
@@ -660,6 +662,41 @@
     const momentumContr = Math.max(-1, Math.min(1, (Number(changePct) || 0) / 1.2));
     directionalSum += momentumContr * 0.15;
 
+    // Capital Rotation (BTC.D/ETH.D/SOL.D 7D flow) - conservative crypto confluence
+    let rotationContr = 0;
+    let rotationInfo = null;
+    if (isCrypto && capitalRotation && capitalRotation.ok) {
+      const btcD7 = Number(capitalRotation.btcD7dChange);
+      const ethD7 = Number(capitalRotation.ethD7dChange);
+      const solD7 = Number(capitalRotation.solD7dChange);
+      if (assetKey === 'BTC/USD') {
+        if (Number.isFinite(btcD7)) rotationContr = Math.max(-1, Math.min(1, btcD7 / 1.0));
+      } else if (assetKey === 'ETH/USD') {
+        const exitWarn = (Number.isFinite(ethD7) && ethD7 < -0.3) || (Number.isFinite(btcD7) && btcD7 > 0.3);
+        const entryOk = Number.isFinite(btcD7) && btcD7 < -0.2;
+        rotationContr = exitWarn ? -0.8 : entryOk ? 0.6 : 0;
+      } else {
+        const solKey = assetKey === 'SOL/USD' ? solD7 : ethD7;
+        const exitWarn = (Number.isFinite(solKey) && solKey < -0.2) || (Number.isFinite(btcD7) && btcD7 > 0.3);
+        const entryOk = Number.isFinite(btcD7) && btcD7 < -0.2;
+        rotationContr = exitWarn ? -0.8 : entryOk ? 0.6 : 0;
+      }
+      directionalSum += rotationContr * 0.08;
+      rotationInfo = {
+        btcD: capitalRotation.btcD,
+        ethD: capitalRotation.ethD,
+        solD: capitalRotation.solD,
+        btcD7dChange: btcD7,
+        ethD7dChange: ethD7,
+        solD7dChange: solD7,
+        exitWarning: assetKey === 'ETH/USD'
+          ? ((Number.isFinite(ethD7) && ethD7 < -0.3) || (Number.isFinite(btcD7) && btcD7 > 0.3))
+          : assetKey === 'BTC/USD'
+          ? (Number.isFinite(btcD7) && btcD7 < -0.3)
+          : ((Number.isFinite(solD7) && solD7 < -0.2) || (Number.isFinite(btcD7) && btcD7 > 0.3))
+      };
+    }
+
     // Synergy Confluence Bonus: Jika HTF + minimal 2 faktor searah
     const activeContributors = [macroContr, riskContr, ipoContr, htfContr, momentumContr];
     const posCount = activeContributors.filter(v => v > 0.12).length;
@@ -699,7 +736,6 @@
     const convictionScore = Math.min(98, Math.max(35, Math.round(totalMagnitude * 100)));
 
     // Determine Candidate Direction - must align with real directional pressure
-    const isCrypto = spec.cls === 'crypto';
     const nonHtfBull = [macroContr, riskContr, ipoContr, momentumContr].filter(v => v > 0.08).length;
     const nonHtfBear = [macroContr, riskContr, ipoContr, momentumContr].filter(v => v < -0.08).length;
 
@@ -882,6 +918,18 @@
       }
     ];
 
+    if (isCrypto && rotationInfo) {
+      const rotPass = isCandidateBuy ? rotationContr >= -0.1 : isCandidateSell ? rotationContr <= 0.1 : !rotationInfo.exitWarning;
+      const rotStatus = rotationInfo.exitWarning ? 'ROTATION EXIT WARNING' : (rotationContr > 0.1 ? 'ALTS INFLOW' : rotationContr < -0.1 ? 'BTC DEFENSIVE' : 'NEUTRAL');
+      const fmt = v => (Number.isFinite(v) ? `${v >= 0 ? '+' : ''}${v.toFixed(2)}%` : 'n/a');
+      confluenceChecklist.push({
+        factor: 'Capital Rotation (BTC.D 7D)',
+        status: rotStatus,
+        passed: rotPass,
+        note: `BTC.D ${Number.isFinite(rotationInfo.btcD)?rotationInfo.btcD.toFixed(2)+'%':'n/a'} (${fmt(rotationInfo.btcD7dChange)} 7D), ETH.D ${Number.isFinite(rotationInfo.ethD)?rotationInfo.ethD.toFixed(2)+'%':'n/a'} (${fmt(rotationInfo.ethD7dChange)}), SOL.D ${Number.isFinite(rotationInfo.solD)?rotationInfo.solD.toFixed(2)+'%':'n/a'} (${fmt(rotationInfo.solD7dChange)})`
+      });
+    }
+
     return {
       assetKey,
       assetName: spec.name,
@@ -900,6 +948,7 @@
       fakeoutGuard: fakeout,
       riskRegime: risk,
       anthropicImpact: ipoItem,
+      capitalRotation: rotationInfo,
       confluenceChecklist,
       executionRule: 'Order Limit OTE aktif hingga waktu expired. Jika terkena TP1 (1.5R), otomatis tutup 50% posisi dan trailing SL ke Breakeven (BE).'
     };

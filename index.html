@@ -110,6 +110,31 @@
       color: var(--green);
       letter-spacing: 0.4px;
     }
+    .market-pill {
+      font-size: 9.5px;
+      font-weight: 800;
+      padding: 1px 6px;
+      border-radius: 4px;
+      font-family: var(--font-mono);
+      letter-spacing: 0.2px;
+      display: inline-block;
+      vertical-align: middle;
+    }
+    .market-pill.closed {
+      background: rgba(242, 184, 75, 0.15);
+      color: var(--amber);
+      border: 1px solid rgba(242, 184, 75, 0.35);
+    }
+    .market-pill.open {
+      background: rgba(24, 209, 154, 0.15);
+      color: var(--green);
+      border: 1px solid rgba(24, 209, 154, 0.35);
+    }
+    .ticker-item.closed-market {
+      opacity: 0.85;
+      border-color: rgba(242, 184, 75, 0.22);
+      background: rgba(14, 18, 24, 0.5);
+    }
 
     /* Grid Layouts */
     .deck-grid-2 {
@@ -397,13 +422,13 @@
 
     <!-- Top Live Price Ticker (Only Target Pairs) -->
     <div class="ticker-bar" id="topTickerBar">
-      <div class="ticker-item"><span class="sym">XAU/USD (Emas)</span> <span class="price" id="tick-XAU/USD">$3,650.00</span> <span class="chg up" id="chg-XAU/USD">+0.15%</span></div>
-      <div class="ticker-item"><span class="sym">BTC/USD</span> <span class="price" id="tick-BTC/USD">$59,788.00</span> <span class="chg down" id="chg-BTC/USD">-1.08%</span></div>
-      <div class="ticker-item"><span class="sym">ETH/USD</span> <span class="price" id="tick-ETH/USD">$1,656.31</span> <span class="chg down" id="chg-ETH/USD">-2.06%</span></div>
-      <div class="ticker-item"><span class="sym">DXY (Dollar)</span> <span class="price" id="tick-DXY">104.014</span> <span class="chg up" id="chg-DXY">+0.33%</span></div>
-      <div class="ticker-item"><span class="sym">US10Y (Yield)</span> <span class="price" id="tick-US10Y">4.936%</span> <span class="chg up" id="chg-US10Y">+1.82%</span></div>
-      <div class="ticker-item"><span class="sym">NAS100 (Nasdaq)</span> <span class="price" id="tick-NAS100">25,480.20</span> <span class="chg up" id="chg-NAS100">+1.82%</span></div>
-      <div class="ticker-item"><span class="sym">US500 (S&P 500)</span> <span class="price" id="tick-US500">7,297.49</span> <span class="chg up" id="chg-US500">+1.60%</span></div>
+      <div class="ticker-item closed-market" id="item-XAU/USD"><span class="sym">XAU/USD (Emas)</span> <span class="market-pill closed" id="sess-XAU/USD">TUTUP</span> <span class="price" id="tick-XAU/USD">$3,650.00</span> <span class="chg up" id="chg-XAU/USD">+0.15%</span></div>
+      <div class="ticker-item" id="item-BTC/USD"><span class="sym">BTC/USD</span> <span class="market-pill open" id="sess-BTC/USD">24/7 LIVE</span> <span class="price" id="tick-BTC/USD">$59,788.00</span> <span class="chg down" id="chg-BTC/USD">-1.08%</span></div>
+      <div class="ticker-item" id="item-ETH/USD"><span class="sym">ETH/USD</span> <span class="market-pill open" id="sess-ETH/USD">24/7 LIVE</span> <span class="price" id="tick-ETH/USD">$1,656.31</span> <span class="chg down" id="chg-ETH/USD">-2.06%</span></div>
+      <div class="ticker-item closed-market" id="item-DXY"><span class="sym">DXY (Dollar)</span> <span class="market-pill closed" id="sess-DXY">TUTUP</span> <span class="price" id="tick-DXY">104.014</span> <span class="chg up" id="chg-DXY">+0.33%</span></div>
+      <div class="ticker-item closed-market" id="item-US10Y"><span class="sym">US10Y (Yield)</span> <span class="market-pill closed" id="sess-US10Y">TUTUP</span> <span class="price" id="tick-US10Y">4.936%</span> <span class="chg up" id="chg-US10Y">+1.82%</span></div>
+      <div class="ticker-item closed-market" id="item-NAS100"><span class="sym">NAS100 (Nasdaq)</span> <span class="market-pill closed" id="sess-NAS100">TUTUP</span> <span class="price" id="tick-NAS100">25,480.20</span> <span class="chg up" id="chg-NAS100">+1.82%</span></div>
+      <div class="ticker-item closed-market" id="item-US500"><span class="sym">US500 (S&P 500)</span> <span class="market-pill closed" id="sess-US500">TUTUP</span> <span class="price" id="tick-US500">7,297.49</span> <span class="chg up" id="chg-US500">+1.60%</span></div>
     </div>
 
     <!-- Calibration Controller Panel -->
@@ -430,6 +455,19 @@
         <div class="slider-group">
           <label><span>Masa Berlaku Sinyal (TTL)</span> <b id="valTtl">180 Menit (3 Jam)</b></label>
           <input type="range" id="inputTtl" min="60" max="360" value="180" step="30">
+        </div>
+      </div>
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px dashed rgba(255,255,255,0.08); font-size:12px; flex-wrap:wrap; gap:10px;">
+        <div style="display:flex; align-items:center; gap:8px;">
+          <span style="color:var(--muted);">📅 Sesi Pasar:</span>
+          <span style="color:var(--amber); font-weight:700;" id="sessionOverallNotice">⏸️ Akhir Pekan (Hanya Kripto 24/7 Aktif · Emas, Saham, Yield &amp; DXY Libur)</span>
+        </div>
+        <div style="display:flex; align-items:center; gap:12px;">
+          <label style="color:var(--muted); font-size:11.5px; display:flex; align-items:center; gap:6px; cursor:pointer;" title="Aktifkan simulasi jika ingin menguji fluktuasi harga saat pasar libur">
+            <input type="checkbox" id="toggleWeekendSim" style="accent-color:var(--aqua); cursor:pointer;">
+            <span>Simulasi Tick Pasar Libur</span>
+          </label>
+          <button class="btn-action" id="btnRefreshSignals" style="font-size:11px; padding:4px 10px;">🔄 Segarkan Sinyal</button>
         </div>
       </div>
     </div>
@@ -761,8 +799,9 @@
     const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
     // Application State
-    let APP_CONFIG = { ...MacroSignalEngine.CONFIG };
+    let APP_CONFIG = { ...MacroSignalEngine.CONFIG, simulateClosedMarkets: false };
     let CURRENT_STATS_PERIOD = '1m';
+    const ORIGINAL_FRIDAY_PRICES = {};
     let LIVE_DATA = {
       markets: null,
       indices: null,
@@ -783,6 +822,78 @@
     setInterval(updateClock, 1000);
     updateClock();
 
+    // Global Market Session & Schedule Detector
+    function getMarketSession(assetKey, dateObj = new Date()) {
+      const isCrypto = (assetKey === 'BTC/USD' || assetKey === 'ETH/USD');
+      if (isCrypto) {
+        return {
+          isOpen: true,
+          statusLabel: '🟢 24/7 LIVE STREAM',
+          shortLabel: '24/7 LIVE',
+          badgeClass: 'open',
+          isCrypto: true,
+          note: 'Pasar Kripto Buka 24 Jam Penuh'
+        };
+      }
+
+      // UTC day and hours
+      const dayUtc = dateObj.getUTCDay(); // 0 = Sunday, 1 = Monday, ..., 5 = Friday, 6 = Saturday
+      const hourUtc = dateObj.getUTCHours();
+      const minUtc = dateObj.getUTCMinutes();
+      const timeUtc = hourUtc + (minUtc / 60);
+
+      // Global Weekend Trading Rules:
+      // Friday 22:00 UTC (17:00 EST / Sabtu 06:00 WITA) - Markets Close
+      // Sunday 22:00 UTC (17:00 EST / Senin 06:00 WITA) - Markets Re-Open for Asian Session
+      const isWeekend = (dayUtc === 6) || (dayUtc === 0 && timeUtc < 22) || (dayUtc === 5 && timeUtc >= 22);
+
+      if (isWeekend) {
+        return {
+          isOpen: false,
+          statusLabel: '⏸️ PASAR TUTUP (AKHIR PEKAN)',
+          shortLabel: 'TUTUP',
+          badgeClass: 'closed',
+          isCrypto: false,
+          nextOpen: 'Senin 06:00 WITA',
+          note: 'Bursa global libur akhir pekan. Harga terkunci pada penutupan resmi hari Jumat.'
+        };
+      }
+
+      // Roll break for Gold / Forex (21:00 - 22:00 UTC)
+      if ((assetKey === 'XAU/USD' || assetKey === 'DXY') && hourUtc === 21) {
+        return {
+          isOpen: false,
+          statusLabel: '⏸️ ROLLOVER BREAK',
+          shortLabel: 'ROLLOVER',
+          badgeClass: 'closed',
+          isCrypto: false,
+          nextOpen: 'Dalam 1 Jam',
+          note: 'Jeda penutupan harian perbankan global.'
+        };
+      }
+
+      return {
+        isOpen: true,
+        statusLabel: '🟢 PASAR AKTIF',
+        shortLabel: 'LIVE',
+        badgeClass: 'open',
+        isCrypto: false,
+        note: 'Sesi perdagangan reguler global aktif.'
+      };
+    }
+
+    // Reset Closed Markets to Official Friday Close
+    function resetClosedMarketsToFridayClose() {
+      if (!LIVE_DATA.markets || !LIVE_DATA.markets.pairs) return;
+      for (const k of ['XAU/USD', 'DXY', 'US10Y', 'NAS100', 'US500']) {
+        const session = getMarketSession(k);
+        if (!session.isOpen && ORIGINAL_FRIDAY_PRICES[k] !== undefined) {
+          LIVE_DATA.markets.pairs[k].price = ORIGINAL_FRIDAY_PRICES[k];
+          LiveStreamingEngine.previousPrices[k] = ORIGINAL_FRIDAY_PRICES[k];
+        }
+      }
+    }
+
     // Global Locked Signals Cache to preserve locked entry/SL/TP and strict countdowns
     const SIGNAL_CACHE = {};
     function clearSignalCache() {
@@ -795,6 +906,7 @@
       const inRetr = $('#inputRetrace');
       const inAnth = $('#inputAnthropic');
       const inTtl = $('#inputTtl');
+      const inSim = $('#toggleWeekendSim');
 
       inConv.addEventListener('input', e => {
         const val = parseInt(e.target.value);
@@ -829,6 +941,25 @@
         renderAllSignals();
       });
 
+      if (inSim) {
+        inSim.addEventListener('change', e => {
+          APP_CONFIG.simulateClosedMarkets = e.target.checked;
+          const notice = $('#sessionOverallNotice');
+          if (notice) {
+            notice.textContent = APP_CONFIG.simulateClosedMarkets 
+              ? '⚡ MODE SIMULASI LIBUR AKTIF (Semua Aset Bergerak Simulasi)' 
+              : '⏸️ Akhir Pekan (Hanya Kripto 24/7 Aktif · Emas, Saham, Yield & DXY Libur)';
+            notice.style.color = APP_CONFIG.simulateClosedMarkets ? 'var(--aqua)' : 'var(--amber)';
+          }
+          if (!APP_CONFIG.simulateClosedMarkets) {
+            resetClosedMarketsToFridayClose();
+          }
+          renderAllSignals();
+          updateTicker();
+          LiveStreamingEngine.updateStreamBadge(LiveStreamingEngine.wsConnected);
+        });
+      }
+
       $('#btnRefreshSignals').addEventListener('click', () => {
         clearSignalCache();
         renderAllSignals();
@@ -849,10 +980,18 @@
         ]);
 
         if (rMarkets.status === 'fulfilled') {
-          // If live price stream is active, preserve dynamic prices and live bars
+          // Store original Friday close for reference
+          for (const k in rMarkets.value.pairs) {
+            if (ORIGINAL_FRIDAY_PRICES[k] === undefined) {
+              ORIGINAL_FRIDAY_PRICES[k] = rMarkets.value.pairs[k].price;
+            }
+          }
+          // If live price stream is active, preserve dynamic prices for open markets or if sim is on
           if (LIVE_DATA.markets && LIVE_DATA.markets.pairs) {
             for (const k in rMarkets.value.pairs) {
-              if (LIVE_DATA.markets.pairs[k] && LiveStreamingEngine.previousPrices[k]) {
+              const session = getMarketSession(k);
+              const allowLive = session.isOpen || APP_CONFIG.simulateClosedMarkets;
+              if (allowLive && LIVE_DATA.markets.pairs[k] && LiveStreamingEngine.previousPrices[k]) {
                 rMarkets.value.pairs[k].price = LIVE_DATA.markets.pairs[k].price;
                 rMarkets.value.pairs[k].changePct = LIVE_DATA.markets.pairs[k].changePct;
                 if (LIVE_DATA.markets.pairs[k].bars) {
@@ -891,8 +1030,11 @@
         const item = pairs[key];
         const tickEl = document.getElementById(`tick-${key}`);
         const chgEl = document.getElementById(`chg-${key}`);
+        const sessEl = document.getElementById(`sess-${key}`);
+        const titemEl = document.getElementById(`item-${key}`);
         if (!item || !tickEl) continue;
 
+        const session = getMarketSession(key);
         const spec = MacroSignalEngine.TARGET_ASSETS[key] || { digits: 2, unit: '' };
         const prefix = spec.unit === '$' ? '$' : '';
         const suffix = spec.unit === '%' ? '%' : '';
@@ -903,6 +1045,19 @@
           const sign = item.changePct >= 0 ? '+' : '';
           chgEl.textContent = `${sign}${item.changePct.toFixed(2)}%`;
           chgEl.className = `chg ${item.changePct >= 0 ? 'up' : 'down'}`;
+        }
+
+        const isMarketOpen = session.isOpen || APP_CONFIG.simulateClosedMarkets;
+        if (sessEl) {
+          sessEl.className = `market-pill ${isMarketOpen ? 'open' : 'closed'}`;
+          sessEl.textContent = isMarketOpen ? (session.isCrypto ? '24/7 LIVE' : 'LIVE') : 'TUTUP';
+        }
+        if (titemEl) {
+          if (!isMarketOpen) {
+            titemEl.classList.add('closed-market');
+          } else {
+            titemEl.classList.remove('closed-market');
+          }
         }
       }
     }
@@ -1024,21 +1179,38 @@
         `;
       }
 
-      // Live Real-Time Moving Price Marker
+      // Live Real-Time Moving Price Marker / Friday Close Marker
       if (Number.isFinite(Number(currentPrice)) && Number(currentPrice) > 0) {
         const yLive = Math.max(padTop, Math.min(h - padBottom, py(Number(currentPrice))));
         const prefix = spec.unit === '$' ? '$' : '';
         const suffix = spec.unit === '%' ? '%' : '';
         const livePriceFormatted = `${prefix}${Number(currentPrice).toLocaleString('en-US', { minimumFractionDigits: spec.digits, maximumFractionDigits: spec.digits })}${suffix}`;
-        linesHtml += `
-          <line x1="${padLeft}" y1="${yLive.toFixed(1)}" x2="${(w - padRight + 8).toFixed(1)}" y2="${yLive.toFixed(1)}" stroke="#38ef7d" stroke-width="1.8" stroke-dasharray="2,2" opacity="0.95"/>
-          <circle cx="${(w - padRight + 5).toFixed(1)}" cy="${yLive.toFixed(1)}" r="3.5" fill="#38ef7d">
-            <animate attributeName="r" values="3;5;3" dur="1.2s" repeatCount="indefinite" />
-          </circle>
-          <rect x="${(w - padRight + 10).toFixed(1)}" y="${(yLive - 7.5).toFixed(1)}" width="80" height="15" fill="rgba(24,209,154,0.3)" rx="3" stroke="#38ef7d" stroke-width="1"/>
-          <text x="${(w - padRight + 14).toFixed(1)}" y="${(yLive + 3.5).toFixed(1)}" fill="#38ef7d" font-size="8.5" font-weight="900" font-family="monospace">LIVE ${livePriceFormatted}</text>
-        `;
+        
+        const isMarketOpen = (signal && signal.session && signal.session.isOpen) || APP_CONFIG.simulateClosedMarkets;
+
+        if (isMarketOpen) {
+          linesHtml += `
+            <line x1="${padLeft}" y1="${yLive.toFixed(1)}" x2="${(w - padRight + 8).toFixed(1)}" y2="${yLive.toFixed(1)}" stroke="#38ef7d" stroke-width="1.8" stroke-dasharray="2,2" opacity="0.95"/>
+            <circle cx="${(w - padRight + 5).toFixed(1)}" cy="${yLive.toFixed(1)}" r="3.5" fill="#38ef7d">
+              <animate attributeName="r" values="3;5;3" dur="1.2s" repeatCount="indefinite" />
+            </circle>
+            <rect x="${(w - padRight + 10).toFixed(1)}" y="${(yLive - 7.5).toFixed(1)}" width="80" height="15" fill="rgba(24,209,154,0.3)" rx="3" stroke="#38ef7d" stroke-width="1"/>
+            <text x="${(w - padRight + 14).toFixed(1)}" y="${(yLive + 3.5).toFixed(1)}" fill="#38ef7d" font-size="8.5" font-weight="900" font-family="monospace">LIVE ${livePriceFormatted}</text>
+          `;
+        } else {
+          linesHtml += `
+            <line x1="${padLeft}" y1="${yLive.toFixed(1)}" x2="${(w - padRight + 8).toFixed(1)}" y2="${yLive.toFixed(1)}" stroke="var(--amber)" stroke-width="1.5" stroke-dasharray="4,4" opacity="0.85"/>
+            <rect x="${(w - padRight + 10).toFixed(1)}" y="${(yLive - 7.5).toFixed(1)}" width="80" height="15" fill="rgba(242,184,75,0.2)" rx="3" stroke="var(--amber)" stroke-width="1"/>
+            <text x="${(w - padRight + 14).toFixed(1)}" y="${(yLive + 3.5).toFixed(1)}" fill="var(--amber)" font-size="8" font-weight="800" font-family="monospace">CLOSE ${livePriceFormatted}</text>
+          `;
+        }
       }
+
+      const isMarketOpen = (signal && signal.session && signal.session.isOpen) || APP_CONFIG.simulateClosedMarkets;
+      const statusTitle = isMarketOpen
+        ? (levels ? '● Level Terkunci (OTE / SL / TP)' : '● Menunggu Re-Test Order Block')
+        : '⏸️ Pasar Tutup (Harga Penutupan Jumat Terkunci)';
+      const statusColor = isMarketOpen ? (levels ? 'var(--green)' : 'var(--amber)') : 'var(--amber)';
 
       return `
         <div style="margin: 12px 0 8px 0; background: rgba(1, 9, 14, 0.7); border: 1px solid rgba(92,190,214,0.18); border-radius: 14px; padding: 10px; overflow: hidden;">
@@ -1046,8 +1218,8 @@
             <span style="color:var(--aqua); font-weight:800; display:flex; align-items:center; gap:5px;">
               <span>📈 Grafik Visual Sinyal &amp; Level HTF</span>
             </span>
-            <span style="color:${levels ? 'var(--green)' : 'var(--amber)'}; font-size:10px; font-weight:700;">
-              ${levels ? '● Level Terkunci (OTE / SL / TP)' : '● Menunggu Re-Test Order Block'}
+            <span style="color:${statusColor}; font-size:10px; font-weight:700;">
+              ${statusTitle}
             </span>
           </div>
           <svg viewBox="0 0 ${w} ${h}" width="100%" height="145" style="display:block; overflow:visible;">
@@ -1200,16 +1372,34 @@
           </div>
         `).join('');
 
-        const isCrypto = assetKey === 'BTC/USD' || assetKey === 'ETH/USD';
-        const sessionBadge = isCrypto 
+        const session = getMarketSession(assetKey, new Date(now));
+        signal.session = session;
+
+        const isMarketActive = session.isOpen || APP_CONFIG.simulateClosedMarkets;
+
+        const sessionBadge = session.isOpen
           ? `<span style="font-size:9.5px; color:var(--green); font-weight:800; background:rgba(24,209,154,0.12); padding:2px 7px; border-radius:6px; border:1px solid rgba(24,209,154,0.3); margin-left:4px;">🟢 24/7 LIVE</span>`
-          : `<span style="font-size:9.5px; color:var(--amber); font-weight:800; background:rgba(242,184,75,0.12); padding:2px 7px; border-radius:6px; border:1px solid rgba(242,184,75,0.3); margin-left:4px;">⏸️ PRE-MARKET</span>`;
+          : `<span style="font-size:9.5px; color:var(--amber); font-weight:800; background:rgba(242,184,75,0.12); padding:2px 7px; border-radius:6px; border:1px solid rgba(242,184,75,0.3); margin-left:4px;">⏸️ PASAR TUTUP (${session.nextOpen || 'SENIN'})</span>`;
 
         const chartSvgHtml = generateCardChartSvg(item.bars, signal.levels, item.price, spec, signal);
 
         const cardClass = isLocked ? (isBuy ? 'locked-buy' : 'locked-sell') : 'waiting';
         const badgeClass = isLocked ? (isBuy ? 'buy' : 'sell') : 'wait';
-        const badgeText = isLocked ? `🔒 ${dir} (TERKUNCI)` : '🚫 FILTERED / WAITING';
+        
+        let badgeText = '';
+        if (isLocked) {
+          if (isMarketActive) {
+            badgeText = `🔒 ${dir} (TERKUNCI 24/7)`;
+          } else {
+            badgeText = `🔒 PRE-MARKET ${dir} (SENIN)`;
+          }
+        } else {
+          badgeText = '🚫 FILTERED / WAITING';
+        }
+
+        const liveIndicatorHtml = isMarketActive
+          ? `<span class="live-pulse-dot" title="Live Streaming Aktif"></span>`
+          : `<span style="font-size:9.5px; color:var(--amber); font-weight:700; background:rgba(242,184,75,0.12); padding:2px 6px; border-radius:4px; border:1px solid rgba(242,184,75,0.25);" title="Harga penutupan resmi Jumat - Tidak bergerak saat pasar libur">🔒 CLOSE JUMAT</span>`;
 
         html += `
           <div class="signal-card ${cardClass}" id="card-${assetKey}">
@@ -1228,7 +1418,7 @@
                   <span class="mono card-price" id="card-price-${assetKey}" style="font-size:22px; font-weight:800; color:#fff;">
                     ${spec.unit === '$' ? '$' : ''}${item.price.toLocaleString('en-US', { minimumFractionDigits: spec.digits, maximumFractionDigits: spec.digits })}${spec.unit === '%' ? '%' : ''}
                   </span>
-                  <span class="live-pulse-dot" title="Live Streaming Aktif"></span>
+                  ${liveIndicatorHtml}
                 </div>
                 <span style="font-size:12px; font-weight:700; color:${signal.convictionScore >= 75 ? 'var(--green)' : 'var(--muted)'};">
                   Conviction: ${signal.convictionScore}% (${signal.convictionLabel})
@@ -1411,6 +1601,7 @@
       init() {
         if (this.isStarted) return;
         this.isStarted = true;
+        this.updateStreamBadge(false);
         this.initBinanceWebSocket();
         this.startMicroTickHeartbeat();
       },
@@ -1458,6 +1649,24 @@
       updateStreamBadge(isWs) {
         const badge = document.getElementById('engineStatusBadge');
         if (!badge) return;
+
+        if (APP_CONFIG.simulateClosedMarkets) {
+          badge.innerHTML = '<span class="live-pulse-dot" style="background:var(--aqua); box-shadow:0 0 8px var(--aqua);"></span> ⚡ MODE SIMULASI LIBUR AKTIF (SEMUA ASET BERGERAK)';
+          badge.style.color = 'var(--aqua)';
+          badge.style.borderColor = 'rgba(39, 213, 224, 0.4)';
+          return;
+        }
+
+        const isWeekend = !getMarketSession('XAU/USD').isOpen;
+        if (isWeekend) {
+          badge.innerHTML = isWs
+            ? '<span class="live-pulse-dot"></span> 🟢 KRIPTO 24/7 LIVE STREAM | ⏸️ PASAR MAKRO TUTUP (AKHIR PEKAN)'
+            : '<span class="live-pulse-dot"></span> 🟢 KRIPTO 24/7 LIVE TICK | ⏸️ PASAR MAKRO TUTUP (AKHIR PEKAN)';
+          badge.style.color = 'var(--green)';
+          badge.style.borderColor = 'rgba(24, 209, 154, 0.4)';
+          return;
+        }
+
         if (isWs) {
           badge.innerHTML = '<span class="live-pulse-dot"></span> 🟢 BINANCE LIVE WS STREAM AKTIF';
           badge.style.color = 'var(--green)';
@@ -1487,11 +1696,18 @@
 
         // Continuous heartbeat every 900ms
         this.microTickInterval = setInterval(() => {
-          const count = 2 + Math.floor(Math.random() * 3);
-          const shuffled = [...assetKeys].sort(() => 0.5 - Math.random());
+          const activeKeys = assetKeys.filter(k => getMarketSession(k).isOpen || APP_CONFIG.simulateClosedMarkets);
+          if (activeKeys.length === 0) return;
+
+          const count = Math.min(activeKeys.length, 2 + Math.floor(Math.random() * 2));
+          const shuffled = [...activeKeys].sort(() => 0.5 - Math.random());
           const toTick = shuffled.slice(0, count);
 
           for (const assetKey of toTick) {
+            const session = getMarketSession(assetKey);
+            const allowTick = session.isOpen || APP_CONFIG.simulateClosedMarkets;
+            if (!allowTick) continue; // Freeze closed markets when market is shut
+
             // When Binance WS is feeding live crypto ticks, skip synthetic ticks for crypto
             if (this.wsConnected && (assetKey === 'BTC/USD' || assetKey === 'ETH/USD')) {
               continue;
@@ -1522,6 +1738,10 @@
       },
 
       applyLiveTick(assetKey, newPrice, changePct = null) {
+        const session = getMarketSession(assetKey);
+        const allowTick = session.isOpen || APP_CONFIG.simulateClosedMarkets;
+        if (!allowTick) return; // Freeze closed markets when market is shut
+
         if (!LIVE_DATA.markets || !LIVE_DATA.markets.pairs) return;
         const pair = LIVE_DATA.markets.pairs[assetKey];
         if (!pair) return;

@@ -516,28 +516,28 @@
             <div class="eyebrow">Faktor Fundamental</div>
             <h3>Makro &amp; Mikro Intelligence</h3>
           </div>
-          <span class="htf-badge bull">Fed Implied: 4.145%</span>
+          <span class="htf-badge bull" id="macroFedBadge">Fed Implied: 4.145%</span>
         </div>
         <div style="display:grid; grid-template-columns: repeat(2, 1fr); gap:12px;" id="macroCardsGrid">
           <div class="stat" style="border-radius:14px;">
             <span style="color:var(--muted); font-size:11px;">US 10-Yr Nominal Yield</span>
-            <b style="color:var(--amber); font-size:18px;">4.936% <small style="font-size:11px; color:var(--green);">+1.82%</small></b>
-            <span style="font-size:11px; color:#dff5fb;">Yield Riil: 2.79% (Z: +0.35)</span>
+            <b style="color:var(--amber); font-size:18px;" id="macroYieldVal">4.936% <small style="font-size:11px; color:var(--green);">+1.82%</small></b>
+            <span style="font-size:11px; color:#dff5fb;" id="macroYieldSub">Yield Riil: 2.79% (Z: +0.35)</span>
           </div>
           <div class="stat" style="border-radius:14px;">
-            <span style="color:var(--muted); font-size:11px;">DXY Dollar Index</span>
-            <b style="color:#fff; font-size:18px;">104.014 <small style="font-size:11px; color:var(--green);">+0.33%</small></b>
-            <span style="font-size:11px; color:#dff5fb;">Z-Score: +1.14 (Strong USD)</span>
+            <span style="color:var(--muted); font-size:11px;">DXY Dollar Index (Single Source)</span>
+            <b style="color:#fff; font-size:18px;" id="macroDxyVal">103.757 <small style="font-size:11px; color:var(--green);">+0.33%</small></b>
+            <span style="font-size:11px; color:#dff5fb;" id="macroDxySub">Z-Score: +1.14 (Strong USD)</span>
           </div>
           <div class="stat" style="border-radius:14px;">
             <span style="color:var(--muted); font-size:11px;">Kejutan Inflasi (CPI / PCE)</span>
-            <b style="color:var(--red); font-size:18px;">Core CPI: +0.1%</b>
-            <span style="font-size:11px; color:#dff5fb;">Actual 0.3% vs Frc 0.2% (Hawkish)</span>
+            <b style="color:var(--red); font-size:18px;" id="macroCpiVal">Core CPI: +0.1%</b>
+            <span style="font-size:11px; color:#dff5fb;" id="macroCpiSub">Actual 0.3% vs Frc 0.2% (Hawkish)</span>
           </div>
           <div class="stat" style="border-radius:14px;">
             <span style="color:var(--muted); font-size:11px;">Aliran Mikro ETF (GLD / IAU)</span>
-            <b style="color:var(--green); font-size:18px;">+2.09% 1-Hari</b>
-            <span style="font-size:11px; color:#dff5fb;">Akumulasi Fisik Emas Institusi</span>
+            <b style="color:var(--green); font-size:18px;" id="macroEtfVal">+2.09% 1-Hari</b>
+            <span style="font-size:11px; color:#dff5fb;" id="macroEtfSub">Akumulasi Fisik Emas Institusi</span>
           </div>
         </div>
       </div>
@@ -549,28 +549,28 @@
             <div class="eyebrow">Sentimen Pasar Global</div>
             <h3>Rezim Risk On / Risk Off</h3>
           </div>
-          <span class="htf-badge bull" id="riskBadge">RISK-ON</span>
+          <span class="htf-badge neu" id="riskBadge">MEMUAT...</span>
         </div>
         <div style="text-align:center; padding: 10px 0;">
-          <div style="font:800 28px Manrope; color:var(--green); letter-spacing:-0.5px;" id="riskScoreDisplay">
-            RISK-ON (+0.78)
+          <div style="font:800 26px Manrope; color:var(--amber); letter-spacing:-0.5px;" id="riskScoreDisplay">
+            MENGHITUNG...
           </div>
-          <p style="color:var(--muted); font-size:12px; margin: 6px auto; max-width:380px;" id="riskDesc">
-            Reli agresif Nasdaq (+1.82%) dan S&P 500 (+1.60%) mencerminkan selera risiko tinggi terhadap sektor teknologi AI.
+          <p style="color:var(--muted); font-size:12px; margin: 6px auto; max-width:410px;" id="riskDesc">
+            Menyelaraskan sesi pasar aktif dan sentimen kripto 24/7...
           </p>
         </div>
         <div style="background:rgba(0,0,0,0.3); border-radius:12px; padding:12px; font-size:12px;">
           <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-            <span style="color:var(--muted);">Equity Mega-Cap Tech:</span>
-            <b style="color:var(--green);">Dominan Menguat (Bullish Beta)</b>
+            <span style="color:var(--muted);">Equity Mega-Cap Tech (NAS100/US500):</span>
+            <b id="riskEquityStatus" style="color:var(--amber);">—</b>
           </div>
           <div style="display:flex; justify-content:space-between; margin-bottom:4px;">
-            <span style="color:var(--muted);">Safe-Haven Demand (Emas/Treasuries):</span>
-            <b style="color:var(--amber);">Rotasi Jangka Pendek</b>
+            <span style="color:var(--muted);">Skor Penutupan Tradisional:</span>
+            <b id="riskTradStatus" style="color:var(--muted);">—</b>
           </div>
           <div style="display:flex; justify-content:space-between;">
-            <span style="color:var(--muted);">Crypto Sentiment Meter:</span>
-            <b style="color:#627eea;">Konsolidasi di HTF Support Rendah</b>
+            <span style="color:var(--muted);">Crypto Live Sentiment (Fear &amp; Greed):</span>
+            <b id="riskCryptoStatus" style="color:#627eea;">—</b>
           </div>
         </div>
       </div>
@@ -640,54 +640,13 @@
           <thead>
             <tr>
               <th>Aset</th>
-              <th>Struktur HTF</th>
-              <th>Bias Arah</th>
-              <th>Order Block / Demand</th>
+              <th>Skor HTF (D1 50% / H4 30% / H1 20%)</th>
+              <th>Arah &amp; Skor</th>
+              <th>Status Zona / Demand</th>
             </tr>
           </thead>
           <tbody id="htfTableBody">
-            <tr>
-              <td><b>XAU/USD</b></td>
-              <td>Bullish BOS (All-Time High)</td>
-              <td><span class="htf-badge bull">BULLISH HTF</span></td>
-              <td class="mono">$3,615 - $3,628</td>
-            </tr>
-            <tr>
-              <td><b>NAS100</b></td>
-              <td>Strong Bullish Expansion</td>
-              <td><span class="htf-badge bull">STRONG BULLISH</span></td>
-              <td class="mono">25,180 - 25,320</td>
-            </tr>
-            <tr>
-              <td><b>US500</b></td>
-              <td>Bullish Continuation Breakout</td>
-              <td><span class="htf-badge bull">BULLISH HTF</span></td>
-              <td class="mono">7,180 - 7,220</td>
-            </tr>
-            <tr>
-              <td><b>BTC/USD</b></td>
-              <td>Macro Support Re-accumulation</td>
-              <td><span class="htf-badge neu">ACCUMULATION</span></td>
-              <td class="mono">$58,500 - $59,200</td>
-            </tr>
-            <tr>
-              <td><b>ETH/USD</b></td>
-              <td>Demand Zone Defense</td>
-              <td><span class="htf-badge neu">ACCUMULATION</span></td>
-              <td class="mono">$1,620 - $1,650</td>
-            </tr>
-            <tr>
-              <td><b>US10Y</b></td>
-              <td>Bullish Yield / Supply Test</td>
-              <td><span class="htf-badge bull">YIELD UP</span></td>
-              <td class="mono">4.88% - 4.92%</td>
-            </tr>
-            <tr>
-              <td><b>DXY</b></td>
-              <td>Range Consolidation (103.5 - 104.8)</td>
-              <td><span class="htf-badge neu">NEUTRAL RANGE</span></td>
-              <td class="mono">103.85 - 104.10</td>
-            </tr>
+            <tr><td colspan="4" style="text-align:center; color:var(--muted); padding:16px;">Menghitung skor HTF kuantitatif dari data OHLC...</td></tr>
           </tbody>
         </table>
       </div>
@@ -754,46 +713,46 @@
     <div class="panel-box" style="margin-top:26px;">
       <div class="panel-header">
         <div>
-          <div class="eyebrow">Statistik Kuantitatif Terverifikasi</div>
-          <h3 style="font-size:22px;">📊 Simulasi Hasil &amp; Akurasi Profit Sinyal Terkalibrasi</h3>
-          <p>Data performa historis dari setup yang lolos Quality Gate (&ge; 75% Conviction), proteksi Anti-Spike, Anti-Fakeout, dan konfluensi Arah HTF.</p>
+          <div class="eyebrow">Validasi Out-of-Sample (Walk-Forward 70% In-Sample / 30% Out-of-Sample)</div>
+          <h3 style="font-size:22px;">📊 Uji Statistik Out-of-Sample pada Data Historis D1</h3>
+          <p id="statOosNote">Uji jujur pada 30% data terbaru (tanpa overfitting parameter) beserta rentang ketidakpastian 95% Confidence Interval &amp; jumlah sampel (n).</p>
         </div>
         <div style="display:flex; gap:8px;">
-          <button class="chip active" id="btnStats1M" onclick="switchStatsPeriod('1m')">1 Bulan Terakhir</button>
-          <button class="chip" id="btnStats1Y" onclick="switchStatsPeriod('1y')">1 Tahun Terakhir</button>
+          <button class="chip active" id="btnStats1M" onclick="switchStatsPeriod('1m')">OOS 90 Hari Terbaru</button>
+          <button class="chip" id="btnStats1Y" onclick="switchStatsPeriod('1y')">OOS Penuh (30% Data · ~330 Hari)</button>
         </div>
       </div>
 
       <!-- Big Metric Cards -->
       <div style="display:grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap:12px; margin-bottom:20px;" id="statsBigCards">
-        <div class="stat" style="border-radius:16px; border-left:4px solid var(--green);">
-          <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Akurasi Profit (Win Rate)</span>
-          <b style="font-size:28px; color:var(--green);" id="statWinRate">71.4%</b>
-          <span style="font-size:11px; color:#dff5fb;" id="statWinDetail">10 Profit / 4 Loss</span>
+        <div class="stat" style="border-radius:16px; border-left:4px solid var(--amber);">
+          <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Win Rate (95% CI)</span>
+          <b style="font-size:24px; color:var(--amber);" id="statWinRate">—</b>
+          <span style="font-size:11px; color:#dff5fb;" id="statWinDetail">Memuat sampel...</span>
         </div>
         <div class="stat" style="border-radius:16px; border-left:4px solid var(--aqua);">
-          <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Profit Factor (PF)</span>
-          <b style="font-size:28px; color:var(--aqua);" id="statProfitFactor">4.12</b>
-          <span style="font-size:11px; color:#dff5fb;">Gross: +16.5R / -4.0R</span>
+          <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Profit Factor (OOS)</span>
+          <b style="font-size:24px; color:var(--aqua);" id="statProfitFactor">—</b>
+          <span style="font-size:11px; color:#dff5fb;" id="statGrossDetail">—</span>
         </div>
         <div class="stat" style="border-radius:16px; border-left:4px solid var(--blue);">
-          <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Net Gain (R-Multiple)</span>
-          <b style="font-size:28px; color:#fff;" id="statNetR">+12.50R</b>
-          <span style="font-size:11px; color:var(--green);">Pertumbuhan Akun Positif</span>
+          <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Net Return (R-Multiple)</span>
+          <b style="font-size:24px; color:#fff;" id="statNetR">—</b>
+          <span style="font-size:11px; color:var(--muted);" id="statNetSub">Tanpa filter makro/H1</span>
         </div>
         <div class="stat" style="border-radius:16px; border-left:4px solid var(--amber);">
-          <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Total Setup Lolos</span>
-          <b style="font-size:28px; color:var(--amber);" id="statTotalSignals">14</b>
-          <span style="font-size:11px; color:#dff5fb;">Filter Ketat (&ge; 75%)</span>
+          <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Jumlah Sampel (n)</span>
+          <b style="font-size:24px; color:var(--amber);" id="statTotalSignals">—</b>
+          <span style="font-size:11px; color:#dff5fb;" id="statTotalSub">Sinyal D1 OOS</span>
         </div>
         <div class="stat" style="border-radius:16px; border-left:4px solid var(--red);">
           <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Max Drawdown</span>
-          <b style="font-size:28px; color:var(--red);" id="statMaxDD">-2.00R</b>
-          <span style="font-size:11px; color:#dff5fb;">Terkunci via Breakeven</span>
+          <b style="font-size:24px; color:var(--red);" id="statMaxDD">—</b>
+          <span style="font-size:11px; color:#dff5fb;">Out-of-Sample DD</span>
         </div>
         <div class="stat" style="border-radius:16px; border-left:4px solid #a855f7;">
           <span style="color:var(--muted); font-size:11px; text-transform:uppercase; font-weight:700;">Expectancy / Trade</span>
-          <b style="font-size:28px; color:#c084fc;" id="statExpectancy">+0.89R</b>
+          <b style="font-size:24px; color:#c084fc;" id="statExpectancy">—</b>
           <span style="font-size:11px; color:#dff5fb;">Rata-rata R per trade</span>
         </div>
       </div>
@@ -1536,6 +1495,59 @@
       `;
     }
 
+    function renderMacroDeck() {
+      const pairs = LIVE_DATA.markets && LIVE_DATA.markets.pairs ? LIVE_DATA.markets.pairs : {};
+      const sent = LIVE_DATA.sentiment || {};
+      const dr = sent.drivers || {};
+      const isTradOpen = getMarketSession('XAU/USD').isOpen;
+      const staleTag = isTradOpen ? '' : ' <small style="font-size:10px; color:var(--amber);">(TUTUP)</small>';
+
+      // Single Source of Truth for US10Y & DXY (same as Top Ticker!)
+      const us10y = pairs['US10Y'] || {};
+      const dxy = pairs['DXY'] || {};
+      const fedImplied = dr.fed && Number.isFinite(Number(dr.fed.impliedRate)) ? Number(dr.fed.impliedRate).toFixed(3) : '4.145';
+      const fedBadge = document.getElementById('macroFedBadge');
+      if (fedBadge) fedBadge.textContent = `Fed Implied: ${fedImplied}%`;
+
+      const yEl = document.getElementById('macroYieldVal');
+      const ySub = document.getElementById('macroYieldSub');
+      if (yEl && Number.isFinite(us10y.price)) {
+        const chg = Number(us10y.changePct) || 0;
+        yEl.innerHTML = `${us10y.price.toFixed(3)}% <small style="font-size:11px; color:${chg >= 0 ? 'var(--green)' : 'var(--red)'};">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</small>${staleTag}`;
+      }
+      if (ySub && dr.yield) {
+        ySub.textContent = `Yield Riil: ${Number(dr.yield.realTenYr || 2.79).toFixed(2)}% (Z: ${Number(dr.yield.zReal || 0).toFixed(2)})`;
+      }
+
+      const dEl = document.getElementById('macroDxyVal');
+      const dSub = document.getElementById('macroDxySub');
+      if (dEl && Number.isFinite(dxy.price)) {
+        const chg = Number(dxy.changePct) || 0;
+        dEl.innerHTML = `${dxy.price.toFixed(3)} <small style="font-size:11px; color:${chg >= 0 ? 'var(--green)' : 'var(--red)'};">${chg >= 0 ? '+' : ''}${chg.toFixed(2)}%</small>${staleTag}`;
+      }
+      if (dSub && dr.dxy) {
+        const z = Number(dr.dxy.z || 0);
+        dSub.textContent = `Z-Score: ${z >= 0 ? '+' : ''}${z.toFixed(2)} (${z > 0.5 ? 'Strong USD' : z < -0.5 ? 'Weak USD' : 'Netral'})`;
+      }
+
+      const cpiEl = document.getElementById('macroCpiVal');
+      const cpiSub = document.getElementById('macroCpiSub');
+      if (cpiEl && dr.fed && dr.fed.inflation && dr.fed.inflation.cpi) {
+        const cpi = dr.fed.inflation.cpi;
+        cpiEl.textContent = `Core CPI: ${cpi.surprise >= 0 ? '+' : ''}${cpi.surprise}%`;
+        if (cpiSub) cpiSub.textContent = `Actual ${cpi.actual}% vs Frc ${cpi.forecast}% (${cpi.surprise > 0 ? 'Hawkish' : 'Dovish'})`;
+      }
+
+      const etfEl = document.getElementById('macroEtfVal');
+      const etfSub = document.getElementById('macroEtfSub');
+      if (etfEl && dr.flows && Number.isFinite(Number(dr.flows.etfChange1d))) {
+        const e1d = Number(dr.flows.etfChange1d);
+        etfEl.textContent = `${e1d >= 0 ? '+' : ''}${e1d.toFixed(2)}% 1-Hari`;
+        etfEl.style.color = e1d >= 0 ? 'var(--green)' : 'var(--red)';
+        if (etfSub) etfSub.textContent = e1d >= 0 ? 'Akumulasi Fisik Emas Institusi' : 'Outflow ETF Emas';
+      }
+    }
+
     // Render Master Signal Cards
     function renderHtfMatrixTable(signalsByAsset) {
       const tbody = document.getElementById('htfTableBody');
@@ -1555,17 +1567,21 @@
         const s = signalsByAsset[assetKey];
         const spec = MacroSignalEngine.TARGET_ASSETS[assetKey] || {};
         const htf = s && s.htf ? s.htf : MacroSignalEngine.evaluateHtfStructure(assetKey, [], s ? s.currentPrice : null, { changePct: s ? s.changePct : 0 });
-        const bias = htf.isBearish ? 'BEARISH HTF' : htf.isBullish ? 'BULLISH HTF' : 'NEUTRAL / RANGE';
+        const score = Number.isFinite(htf.htfScore) ? htf.htfScore : 0;
+        const scoreStr = `${score >= 0 ? '+' : ''}${score.toFixed(2)}`;
+        const bias = htf.isBearish ? `BEARISH (${scoreStr})` : htf.isBullish ? `BULLISH (${scoreStr})` : `NETRAL (${scoreStr})`;
         const cls = htf.isBearish ? 'bear' : htf.isBullish ? 'bull' : 'neu';
-        const zone = spec.demandZone
-          ? `${fmtPrice(assetKey, spec.demandZone.low)} - ${fmtPrice(assetKey, spec.demandZone.high)}`
+        const tf = htf.tfBreakdown || { daily: 0, h4: 0, h1: 0 };
+        const tfText = `D1: ${tf.daily >= 0 ? '+' : ''}${tf.daily.toFixed(2)} · H4: ${tf.h4 >= 0 ? '+' : ''}${tf.h4.toFixed(2)} · H1: ${tf.h1 >= 0 ? '+' : ''}${tf.h1.toFixed(2)}`;
+        const zoneRange = spec.demandZone
+          ? `${fmtPrice(assetKey, spec.demandZone.low)}–${fmtPrice(assetKey, spec.demandZone.high)}`
           : (Number.isFinite(htf.orderBlock) ? fmtPrice(assetKey, htf.orderBlock) : '-');
         return `
           <tr>
             <td><b>${esc(assetKey)}</b></td>
-            <td>${esc(htf.marketStructure || '-')}</td>
+            <td class="mono" style="font-size:11px;">${esc(tfText)}</td>
             <td><span class="htf-badge ${cls}">${esc(bias)}</span></td>
-            <td class="mono">${esc(zone)}</td>
+            <td class="mono" style="font-size:11px;">${esc(htf.zoneStatus || '-')} <small style="color:var(--muted);">(${esc(zoneRange)})</small></td>
           </tr>`;
       }).join('');
     }
@@ -1576,6 +1592,9 @@
 
       const pairs = LIVE_DATA.markets && LIVE_DATA.markets.pairs ? LIVE_DATA.markets.pairs : {};
       const htfPairs = LIVE_DATA.htf && LIVE_DATA.htf.pairs ? LIVE_DATA.htf.pairs : {};
+      const isTradOpen = getMarketSession('XAU/USD').isOpen;
+
+      renderMacroDeck();
 
       const risk = MacroSignalEngine.evaluateRiskRegime({
         indicesRates: {
@@ -1586,11 +1605,19 @@
           'BTC/USD': pairs['BTC/USD'] ? Number(pairs['BTC/USD'].changePct) : 0,
           'ETH/USD': pairs['ETH/USD'] ? Number(pairs['ETH/USD'].changePct) : 0
         },
-        sentimentData: LIVE_DATA.sentiment
+        sentimentData: LIVE_DATA.sentiment,
+        isTraditionalMarketOpen: isTradOpen,
+        capitalRotation: LIVE_DATA.capitalRotation
       });
 
       const anthropic = MacroSignalEngine.evaluateAnthropicIpoCatalyst({
-        hyperscalerSupport: 0.90
+        hyperscalerSupport: 0.90,
+        htfPairs,
+        cryptoChange: {
+          'BTC/USD': pairs['BTC/USD'] ? Number(pairs['BTC/USD'].changePct) : 0,
+          'ETH/USD': pairs['ETH/USD'] ? Number(pairs['ETH/USD'].changePct) : 0
+        },
+        nasChangePct: pairs.NAS100 ? Number(pairs.NAS100.changePct) : 1.82
       });
 
       const macroSurprise = getActiveMacroSurprise();
@@ -1613,6 +1640,7 @@
           riskRegime: risk,
           anthropicCatalyst: anthropic,
           capitalRotation: LIVE_DATA.capitalRotation,
+          sentimentData: LIVE_DATA.sentiment,
           config: APP_CONFIG,
           now
         });
@@ -1779,8 +1807,13 @@
             badgeText = `🔒 PRE-MARKET ${dir} (SENIN)`;
           }
         } else {
-          badgeText = '🚫 FILTERED / WAITING';
+          badgeText = '⏸️ WAIT / NO TRADE';
         }
+
+        const compScoreVal = Number.isFinite(signal.compositeScore) ? signal.compositeScore : 0;
+        const htfScoreVal = signal.htf && Number.isFinite(signal.htf.htfScore) ? signal.htf.htfScore : 0;
+        const compColor = compScoreVal >= 0.2 ? 'var(--green)' : compScoreVal <= -0.2 ? 'var(--red)' : 'var(--amber)';
+        const htfColor = htfScoreVal >= 0.2 ? 'var(--green)' : htfScoreVal <= -0.2 ? 'var(--red)' : 'var(--amber)';
 
         const liveIndicatorHtml = isMarketActive
           ? `<span class="live-pulse-dot" title="Live Streaming Aktif"></span>`
@@ -1798,16 +1831,21 @@
                 <div class="badge-locked ${badgeClass}">${badgeText}</div>
               </div>
 
-              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;">
+              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; flex-wrap:wrap; gap:6px;">
                 <div style="display:flex; align-items:baseline; gap:8px;">
                   <span class="mono card-price" id="card-price-${assetKey}" style="font-size:22px; font-weight:800; color:#fff;">
                     ${formatAssetPrice(assetKey, quote.brokerMid)}
                   </span>
                   ${liveIndicatorHtml}
                 </div>
-                <span style="font-size:12px; font-weight:700; color:${signal.convictionScore >= 75 ? 'var(--green)' : 'var(--muted)'};">
-                  Conviction: ${signal.convictionScore}% (${signal.convictionLabel})
-                </span>
+                <div style="text-align:right; font-size:11.5px; font-weight:700;">
+                  <span style="color:${signal.convictionScore >= 75 && isLocked ? 'var(--green)' : 'var(--muted)'};">
+                    Conviction: ${signal.convictionScore}%
+                  </span>
+                  <div class="mono" style="font-size:10.5px; margin-top:2px;">
+                    Komposit: <b style="color:${compColor};">${compScoreVal >= 0 ? '+' : ''}${compScoreVal.toFixed(2)}</b> · HTF: <b style="color:${htfColor};">${htfScoreVal >= 0 ? '+' : ''}${htfScoreVal.toFixed(2)}</b>
+                  </div>
+                </div>
               </div>
 
               <div id="card-bidask-${assetKey}" style="display:flex; justify-content:space-between; align-items:center; font-size:10.5px; font-family:var(--font-mono); background:rgba(3,12,20,0.65); border:1px solid rgba(92,190,214,0.16); border-radius:8px; padding:4px 8px; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
@@ -1852,18 +1890,19 @@
       const grid = document.getElementById('anthropicImpactGrid');
       if (!grid || !anthropic || !Array.isArray(anthropic.impactTable)) return;
       const order = ['NAS100', 'US500', 'BTC/USD', 'ETH/USD', 'XAU/USD', 'US10Y', 'DXY'];
-      const colorFor = (bias) => bias === 'BULLISH' ? 'var(--green)' : bias === 'BEARISH' ? 'var(--red)' : 'var(--amber)';
-      const labelFor = (key) => ({'NAS100':'NAS100 (Nasdaq)','US500':'US500 (S&P 500)','BTC/USD':'BTC & ETH?','ETH/USD':'ETH/USD','XAU/USD':'XAU/USD (Emas)','US10Y':'US10Y (Yield)','DXY':'DXY (Dollar)'}[key] || key);
-      // Use canonical order but include ETH separately; if BTC & ETH combined in original, show separately cleanly
+      const colorFor = (it) => it.decoupled ? 'var(--amber)' : it.bias === 'BULLISH' ? 'var(--green)' : it.bias === 'BEARISH' ? 'var(--red)' : 'var(--blue)';
+      const labelFor = (key) => ({'NAS100':'NAS100 (Nasdaq)','US500':'US500 (S&P 500)','BTC/USD':'BTC/USD','ETH/USD':'ETH/USD','XAU/USD':'XAU/USD (Emas)','US10Y':'US10Y (Yield)','DXY':'DXY (Dollar)'}[key] || key);
       const items = order.map(k => anthropic.impactTable.find(x => x.asset === k)).filter(Boolean);
       grid.innerHTML = items.map(it => {
-        const c = colorFor(it.bias);
+        const c = colorFor(it);
         const score = Number(it.impactScore) || 0;
         const sign = score >= 0 ? '+' : '';
+        const betaTxt = Number.isFinite(it.beta) ? `β=${it.beta.toFixed(2)}` : '';
+        const tag = it.decoupled ? `DECOUPLED (${betaTxt})` : `${it.bias} (${betaTxt})`;
         return `
           <div style="background:rgba(4,15,23,0.5); padding:10px; border-radius:10px; border-left:3px solid ${c};">
-            <b>${esc(it.asset === 'BTC/USD' ? 'BTC/USD' : it.asset === 'ETH/USD' ? 'ETH/USD' : labelFor(it.asset))}</b>
-            <div style="color:${c}; font-weight:bold; margin-top:3px;">${sign}${score.toFixed(2)} ${esc(it.bias)}</div>
+            <b>${esc(labelFor(it.asset))}</b>
+            <div style="color:${c}; font-weight:bold; margin-top:3px;">${sign}${score.toFixed(2)} · ${esc(tag)}</div>
             <span style="font-size:10.5px; color:var(--muted);">${esc(it.explanation || '')}</span>
           </div>`;
       }).join('');
@@ -1913,6 +1952,10 @@
       const badge = document.getElementById('riskBadge');
       const scoreEl = document.getElementById('riskScoreDisplay');
       const descEl = document.getElementById('riskDesc');
+      const eqEl = document.getElementById('riskEquityStatus');
+      const tradEl = document.getElementById('riskTradStatus');
+      const crEl = document.getElementById('riskCryptoStatus');
+
       const regime = risk.regime || 'NEUTRAL / ROTATION';
       const score = Number(risk.score) || 0;
       const bull = regime === 'RISK-ON';
@@ -1920,13 +1963,27 @@
       const color = bull ? 'var(--green)' : bear ? 'var(--red)' : 'var(--amber)';
       if (badge) {
         badge.className = `htf-badge ${bull ? 'bull' : bear ? 'bear' : 'neu'}`;
-        badge.textContent = regime;
+        badge.textContent = risk.isTraditionalMarketOpen ? regime : `${regime} (WEEKEND CRYPTO)`;
       }
       if (scoreEl) {
         scoreEl.style.color = color;
         scoreEl.textContent = `${regime} (${score >= 0 ? '+' : ''}${score.toFixed(2)})`;
       }
       if (descEl) descEl.textContent = risk.description || '';
+      if (eqEl) {
+        eqEl.textContent = risk.isTraditionalMarketOpen ? 'Sesi Reguler Aktif' : 'TUTUP (Penutupan Jumat STALE)';
+        eqEl.style.color = risk.isTraditionalMarketOpen ? 'var(--green)' : 'var(--amber)';
+      }
+      if (tradEl) {
+        const tSc = Number(risk.traditionalCloseScore || 0);
+        tradEl.textContent = `${tSc >= 0 ? '+' : ''}${tSc.toFixed(2)} ${risk.isTraditionalMarketOpen ? '(Aktif)' : '(Stale / Libur)'}`;
+      }
+      if (crEl) {
+        const fg = risk.fearGreedScore != null ? risk.fearGreedScore : 50;
+        const cSc = Number(risk.cryptoLiveScore || 0);
+        crEl.textContent = `${cSc >= 0 ? '+' : ''}${cSc.toFixed(2)} · Fear & Greed ${fg}/100`;
+        crEl.style.color = cSc >= 0.2 ? 'var(--green)' : cSc <= -0.2 ? 'var(--red)' : 'var(--amber)';
+      }
     }
 
     // Copy Signal to Clipboard
@@ -1979,42 +2036,65 @@
       renderStatsPanel();
     };
 
-    // Render Statistics Panel
+    // Render Statistics Panel (Walk-Forward 70/30 Out-of-Sample)
     function renderStatsPanel() {
       if (!LIVE_DATA.backtest) return;
       const data = CURRENT_STATS_PERIOD === '1m' ? LIVE_DATA.backtest.simulation_1m : LIVE_DATA.backtest.simulation_1y;
       if (!data) return;
 
       const s = data.summary;
-      if ($('#statWinRate')) $('#statWinRate').textContent = `${s.win_rate}%`;
-      if ($('#statWinDetail')) $('#statWinDetail').textContent = `${s.wins} Profit (TP2: ${s.tp2_hits}, TP1: ${s.tp1_be_hits}) / ${s.losses} Loss`;
+      const ciTxt = s.ci_95 ? ` ±${s.ci_95.margin}%` : '';
+      if ($('#statWinRate')) {
+        $('#statWinRate').textContent = `${s.win_rate}%${ciTxt} (n=${s.total_signals})`;
+        $('#statWinRate').style.color = s.win_rate >= 50 ? 'var(--green)' : 'var(--amber)';
+      }
+      if ($('#statWinDetail')) {
+        const rangeTxt = s.ci_95 ? ` · 95% CI [${s.ci_95.low}%–${s.ci_95.high}%]` : '';
+        $('#statWinDetail').textContent = `${s.wins} Profit (TP2: ${s.tp2_hits}, TP1+BE: ${s.tp1_be_hits}) / ${s.losses} Loss${rangeTxt}`;
+      }
       if ($('#statProfitFactor')) $('#statProfitFactor').textContent = s.profit_factor;
-      if ($('#statNetR')) $('#statNetR').textContent = `${s.net_r >= 0 ? '+' : ''}${s.net_r.toFixed(2)}R`;
-      if ($('#statTotalSignals')) $('#statTotalSignals').textContent = s.total_signals;
+      if ($('#statGrossDetail')) $('#statGrossDetail').textContent = `Gross: +${s.gross_win_r}R / -${s.gross_loss_r}R`;
+      if ($('#statNetR')) {
+        $('#statNetR').textContent = `${s.net_r >= 0 ? '+' : ''}${s.net_r.toFixed(2)}R`;
+        $('#statNetR').style.color = s.net_r >= 0 ? 'var(--green)' : 'var(--red)';
+      }
+      if ($('#statNetSub')) {
+        $('#statNetSub').textContent = s.net_r >= 0 ? 'Net Positif (OOS)' : 'D1 murni tanpa filter makro/H1';
+      }
+      if ($('#statTotalSignals')) $('#statTotalSignals').textContent = `n=${s.total_signals}`;
+      if ($('#statTotalSub')) $('#statTotalSub').textContent = data.period_label || 'Out-of-Sample D1';
       if ($('#statMaxDD')) $('#statMaxDD').textContent = `-${Math.abs(s.max_drawdown_r).toFixed(2)}R`;
-      if ($('#statExpectancy')) $('#statExpectancy').textContent = `+${s.expectancy_r.toFixed(2)}R`;
+      if ($('#statExpectancy')) {
+        $('#statExpectancy').textContent = `${s.expectancy_r >= 0 ? '+' : ''}${s.expectancy_r.toFixed(2)}R`;
+        $('#statExpectancy').style.color = s.expectancy_r >= 0 ? 'var(--green)' : 'var(--red)';
+      }
+      if ($('#statOosNote')) {
+        $('#statOosNote').textContent = `${data.methodology || 'Walk-Forward 70/30 OOS'}. Catatan: Uji historis ini hanya memakai bar D1 (tanpa histori kejutan makro/aliran ETF/intraday H1). Jika PF < 1.0 pada D1 murni, artinya filter makro, rezim, & konfirmasi H1 wajib aktif sebelum entry.`;
+      }
 
       // Render Table Breakdown by Pair
       const tableBody = $('#statsTableBody');
       if (tableBody && data.by_pair) {
-        tableBody.innerHTML = data.by_pair.map(item => `
+        tableBody.innerHTML = data.by_pair.map(item => {
+          const ciSpan = item.ci_95 ? `<small style="color:var(--muted); font-size:10px;">±${item.ci_95.margin}%</small>` : '';
+          return `
           <tr>
             <td><b>${esc(item.name)}</b> <small style="color:var(--muted);">(${esc(item.pair)})</small></td>
-            <td><b>${item.total_trades}</b></td>
+            <td><b>n=${item.total_trades}</b></td>
             <td><b style="color:var(--green);">${item.wins}</b> <small style="color:var(--muted); font-size:10.5px;">(${item.tp2_count} TP2 / ${item.tp1_count} TP1)</small></td>
             <td><b style="color:var(--red);">${item.losses}</b></td>
             <td>
-              <div style="display:flex; align-items:center; gap:8px;">
-                <b style="color:${item.win_rate >= 70 ? 'var(--green)' : item.win_rate >= 50 ? 'var(--amber)' : 'var(--red)'};">${item.win_rate}%</b>
-                <div style="height:6px; width:60px; background:rgba(255,255,255,0.1); border-radius:3px; overflow:hidden;">
-                  <div style="height:100%; width:${item.win_rate}%; background:${item.win_rate >= 70 ? 'var(--green)' : 'var(--amber)'};"></div>
-                </div>
+              <div style="display:flex; align-items:center; gap:6px;">
+                <b style="color:${item.win_rate >= 55 ? 'var(--green)' : item.win_rate >= 40 ? 'var(--amber)' : 'var(--red)'};">${item.win_rate}%</b>
+                ${ciSpan}
+                <small style="color:var(--muted); font-size:10px;">(n=${item.total_trades})</small>
               </div>
             </td>
             <td><b style="color:var(--aqua);">${item.profit_factor}</b></td>
             <td><b style="color:${item.net_r >= 0 ? 'var(--green)' : 'var(--red)'}; font-family:var(--font-mono);">${item.net_r >= 0 ? '+' : ''}${item.net_r.toFixed(2)}R</b></td>
           </tr>
-        `).join('');
+        `;
+        }).join('');
       }
 
       // Render Recent Trades Ledger

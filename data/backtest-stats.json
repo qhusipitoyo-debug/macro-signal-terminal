@@ -1,505 +1,323 @@
 {
-  "generated_at": "2026-11-28T07:45:00Z",
+  "generated_at": "2026-11-28T09:55:40.102Z",
+  "validation_type": "Out-of-Sample (70% In-Sample / 30% Out-of-Sample Walk-Forward pada data D1 htf.json)",
   "simulation_1m": {
-    "period_label": "1 Bulan Terakhir (30 Hari)",
-    "days": 30,
-    "generated_at": "2026-11-28T07:45:00Z",
+    "period_label": "Out-of-Sample Terbaru (90 Hari Terakhir)",
+    "days": 90,
+    "methodology": "Walk-Forward Out-of-Sample (70% In-Sample / 30% Out-of-Sample pada D1 htf.json)",
+    "generated_at": "2026-11-28T09:55:40.130Z",
     "summary": {
-      "total_signals": 14,
-      "wins": 10,
-      "losses": 4,
-      "tp2_hits": 6,
-      "tp1_be_hits": 4,
-      "win_rate": 71.4,
-      "profit_factor": 4.12,
-      "gross_win_r": 16.5,
-      "gross_loss_r": 4.0,
-      "net_r": 12.5,
-      "expectancy_r": 0.89,
-      "max_drawdown_r": 2.0
+      "total_signals": 17,
+      "wins": 6,
+      "losses": 11,
+      "tp2_hits": 3,
+      "tp1_be_hits": 3,
+      "win_rate": 35.3,
+      "ci_95": {
+        "low": 17.3,
+        "high": 58.7,
+        "margin": 20.7
+      },
+      "profit_factor": 0.63,
+      "gross_win_r": 6.9,
+      "gross_loss_r": 11,
+      "net_r": -4.1,
+      "expectancy_r": -0.24,
+      "max_drawdown_r": 8.4
     },
     "by_pair": [
       {
         "pair": "XAU/USD",
         "name": "Gold (Emas)",
-        "total_trades": 2,
+        "total_trades": 3,
         "wins": 2,
-        "losses": 0,
-        "tp2_count": 2,
+        "losses": 1,
+        "tp2_count": 1,
+        "tp1_count": 1,
+        "win_rate": 66.7,
+        "ci_95": {
+          "low": 20.8,
+          "high": 93.9,
+          "margin": 36.5
+        },
+        "profit_factor": 2.3,
+        "gross_win_r": 2.3,
+        "gross_loss_r": 1,
+        "net_r": 1.3
+      },
+      {
+        "pair": "BTC/USD",
+        "name": "Bitcoin",
+        "total_trades": 3,
+        "wins": 1,
+        "losses": 2,
+        "tp2_count": 1,
         "tp1_count": 0,
-        "win_rate": 100.0,
-        "profit_factor": 9.99,
-        "gross_win_r": 4.5,
-        "gross_loss_r": 0.0,
-        "net_r": 4.5
+        "win_rate": 33.3,
+        "ci_95": {
+          "low": 6.1,
+          "high": 79.2,
+          "margin": 36.5
+        },
+        "profit_factor": 0.85,
+        "gross_win_r": 1.7,
+        "gross_loss_r": 2,
+        "net_r": -0.3
       },
       {
         "pair": "ETH/USD",
         "name": "Ethereum",
-        "total_trades": 2,
-        "wins": 2,
+        "total_trades": 3,
+        "wins": 3,
         "losses": 0,
-        "tp2_count": 2,
-        "tp1_count": 0,
-        "win_rate": 100.0,
-        "profit_factor": 9.99,
-        "gross_win_r": 4.5,
-        "gross_loss_r": 0.0,
-        "net_r": 4.5
-      },
-      {
-        "pair": "NAS100",
-        "name": "Nasdaq 100",
-        "total_trades": 2,
-        "wins": 2,
-        "losses": 0,
-        "tp2_count": 0,
+        "tp2_count": 1,
         "tp1_count": 2,
-        "win_rate": 100.0,
+        "win_rate": 100,
+        "ci_95": {
+          "low": 43.8,
+          "high": 100,
+          "margin": 28.1
+        },
         "profit_factor": 9.99,
-        "gross_win_r": 1.5,
-        "gross_loss_r": 0.0,
-        "net_r": 1.5
+        "gross_win_r": 2.9,
+        "gross_loss_r": 0,
+        "net_r": 2.9
       },
       {
-        "pair": "BTC/USD",
-        "name": "Bitcoin",
-        "total_trades": 2,
-        "wins": 1,
-        "losses": 1,
-        "tp2_count": 0,
-        "tp1_count": 1,
-        "win_rate": 50.0,
-        "profit_factor": 0.75,
-        "gross_win_r": 0.75,
-        "gross_loss_r": 1.0,
-        "net_r": -0.25
-      },
-      {
-        "pair": "US500",
-        "name": "S&P 500",
-        "total_trades": 2,
-        "wins": 1,
-        "losses": 1,
-        "tp2_count": 1,
-        "tp1_count": 0,
-        "win_rate": 50.0,
-        "profit_factor": 2.25,
-        "gross_win_r": 2.25,
-        "gross_loss_r": 1.0,
-        "net_r": 1.25
-      },
-      {
-        "pair": "US10Y",
-        "name": "US 10Y Yield",
-        "total_trades": 2,
-        "wins": 1,
-        "losses": 1,
-        "tp2_count": 1,
-        "tp1_count": 0,
-        "win_rate": 50.0,
-        "profit_factor": 2.25,
-        "gross_win_r": 2.25,
-        "gross_loss_r": 1.0,
-        "net_r": 1.25
-      },
-      {
-        "pair": "DXY",
-        "name": "US Dollar Index",
-        "total_trades": 2,
-        "wins": 1,
-        "losses": 1,
-        "tp2_count": 0,
-        "tp1_count": 1,
-        "win_rate": 50.0,
-        "profit_factor": 0.75,
-        "gross_win_r": 0.75,
-        "gross_loss_r": 1.0,
-        "net_r": -0.25
-      }
-    ],
-    "recent_trades": [
-      {
-        "date": "2026-11-26",
-        "pair": "XAU/USD",
-        "name": "Gold (Emas)",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 83
-      },
-      {
-        "date": "2026-11-26",
-        "pair": "BTC/USD",
-        "name": "Bitcoin",
-        "action": "BUY",
-        "outcome": "TP1_BE (1.5R + Breakeven)",
-        "net_r": 0.75,
-        "conviction": 82
-      },
-      {
-        "date": "2026-11-26",
-        "pair": "ETH/USD",
-        "name": "Ethereum",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 78
-      },
-      {
-        "date": "2026-11-26",
         "pair": "NAS100",
-        "name": "Nasdaq 100",
-        "action": "BUY",
-        "outcome": "TP1_BE (1.5R + Breakeven)",
-        "net_r": 0.75,
-        "conviction": 80
+        "name": "Nasdaq 100 Index",
+        "total_trades": 4,
+        "wins": 0,
+        "losses": 4,
+        "tp2_count": 0,
+        "tp1_count": 0,
+        "win_rate": 0,
+        "ci_95": {
+          "low": 0,
+          "high": 49,
+          "margin": 24.5
+        },
+        "profit_factor": 0,
+        "gross_win_r": 0,
+        "gross_loss_r": 4,
+        "net_r": -4
       },
       {
-        "date": "2026-11-26",
         "pair": "US500",
-        "name": "S&P 500",
-        "action": "BUY",
-        "outcome": "SL_HIT (-1.0R Stop Loss)",
-        "net_r": -1.0,
-        "conviction": 86
+        "name": "S&P 500 Index",
+        "total_trades": 4,
+        "wins": 0,
+        "losses": 4,
+        "tp2_count": 0,
+        "tp1_count": 0,
+        "win_rate": 0,
+        "ci_95": {
+          "low": 0,
+          "high": 49,
+          "margin": 24.5
+        },
+        "profit_factor": 0,
+        "gross_win_r": 0,
+        "gross_loss_r": 4,
+        "net_r": -4
       },
       {
-        "date": "2026-11-26",
-        "pair": "US10Y",
-        "name": "US 10Y Yield",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 93
-      },
-      {
-        "date": "2026-11-26",
         "pair": "DXY",
         "name": "US Dollar Index",
-        "action": "BUY",
-        "outcome": "SL_HIT (-1.0R Stop Loss)",
-        "net_r": -1.0,
-        "conviction": 96
+        "total_trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "tp2_count": 0,
+        "tp1_count": 0,
+        "win_rate": 0,
+        "ci_95": {
+          "low": 0,
+          "high": 0,
+          "margin": 0
+        },
+        "profit_factor": 0,
+        "gross_win_r": 0,
+        "gross_loss_r": 0,
+        "net_r": 0
       },
       {
-        "date": "2026-11-13",
-        "pair": "XAU/USD",
-        "name": "Gold (Emas)",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 89
-      },
-      {
-        "date": "2026-11-13",
-        "pair": "BTC/USD",
-        "name": "Bitcoin",
-        "action": "BUY",
-        "outcome": "SL_HIT (-1.0R Stop Loss)",
-        "net_r": -1.0,
-        "conviction": 88
-      },
-      {
-        "date": "2026-11-13",
-        "pair": "ETH/USD",
-        "name": "Ethereum",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 78
-      },
-      {
-        "date": "2026-11-13",
-        "pair": "NAS100",
-        "name": "Nasdaq 100",
-        "action": "BUY",
-        "outcome": "TP1_BE (1.5R + Breakeven)",
-        "net_r": 0.75,
-        "conviction": 91
-      },
-      {
-        "date": "2026-11-13",
-        "pair": "US500",
-        "name": "S&P 500",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 93
-      },
-      {
-        "date": "2026-11-13",
         "pair": "US10Y",
-        "name": "US 10Y Yield",
-        "action": "BUY",
-        "outcome": "SL_HIT (-1.0R Stop Loss)",
-        "net_r": -1.0,
-        "conviction": 87
-      },
-      {
-        "date": "2026-11-13",
-        "pair": "DXY",
-        "name": "US Dollar Index",
-        "action": "BUY",
-        "outcome": "TP1_BE (1.5R + Breakeven)",
-        "net_r": 0.75,
-        "conviction": 79
+        "name": "US 10Y Treasury Yield",
+        "total_trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "tp2_count": 0,
+        "tp1_count": 0,
+        "win_rate": 0,
+        "ci_95": {
+          "low": 0,
+          "high": 0,
+          "margin": 0
+        },
+        "profit_factor": 0,
+        "gross_win_r": 0,
+        "gross_loss_r": 0,
+        "net_r": 0
       }
     ]
   },
   "simulation_1y": {
-    "period_label": "1 Tahun Terakhir (365 Hari)",
-    "days": 365,
-    "generated_at": "2026-11-28T07:45:00Z",
+    "period_label": "Out-of-Sample Penuh (30% Data Terbaru · ~330 Hari)",
+    "days": 330,
+    "methodology": "Walk-Forward Out-of-Sample (70% In-Sample / 30% Out-of-Sample pada D1 htf.json)",
+    "generated_at": "2026-11-28T09:55:40.131Z",
     "summary": {
-      "total_signals": 202,
-      "wins": 144,
-      "losses": 58,
-      "tp2_hits": 90,
-      "tp1_be_hits": 54,
-      "win_rate": 71.3,
-      "profit_factor": 4.19,
-      "gross_win_r": 243.0,
-      "gross_loss_r": 58.0,
-      "net_r": 185.0,
-      "expectancy_r": 0.92,
-      "max_drawdown_r": 4.0
+      "total_signals": 72,
+      "wins": 25,
+      "losses": 47,
+      "tp2_hits": 15,
+      "tp1_be_hits": 10,
+      "win_rate": 34.7,
+      "ci_95": {
+        "low": 24.8,
+        "high": 46.2,
+        "margin": 10.7
+      },
+      "profit_factor": 0.67,
+      "gross_win_r": 31.5,
+      "gross_loss_r": 47,
+      "net_r": -15.5,
+      "expectancy_r": -0.22,
+      "max_drawdown_r": 23.9
     },
     "by_pair": [
       {
+        "pair": "XAU/USD",
+        "name": "Gold (Emas)",
+        "total_trades": 15,
+        "wins": 7,
+        "losses": 8,
+        "tp2_count": 3,
+        "tp1_count": 4,
+        "win_rate": 46.7,
+        "ci_95": {
+          "low": 24.8,
+          "high": 69.9,
+          "margin": 22.5
+        },
+        "profit_factor": 0.94,
+        "gross_win_r": 7.5,
+        "gross_loss_r": 8,
+        "net_r": -0.5
+      },
+      {
+        "pair": "BTC/USD",
+        "name": "Bitcoin",
+        "total_trades": 14,
+        "wins": 4,
+        "losses": 10,
+        "tp2_count": 4,
+        "tp1_count": 0,
+        "win_rate": 28.6,
+        "ci_95": {
+          "low": 11.7,
+          "high": 54.6,
+          "margin": 21.5
+        },
+        "profit_factor": 0.68,
+        "gross_win_r": 6.8,
+        "gross_loss_r": 10,
+        "net_r": -3.2
+      },
+      {
         "pair": "ETH/USD",
         "name": "Ethereum",
-        "total_trades": 25,
-        "wins": 20,
+        "total_trades": 13,
+        "wins": 8,
         "losses": 5,
-        "tp2_count": 10,
-        "tp1_count": 10,
-        "win_rate": 80.0,
-        "profit_factor": 6.0,
-        "gross_win_r": 30.0,
-        "gross_loss_r": 5.0,
-        "net_r": 25.0
+        "tp2_count": 4,
+        "tp1_count": 4,
+        "win_rate": 61.5,
+        "ci_95": {
+          "low": 35.5,
+          "high": 82.3,
+          "margin": 23.4
+        },
+        "profit_factor": 1.84,
+        "gross_win_r": 9.2,
+        "gross_loss_r": 5,
+        "net_r": 4.2
       },
       {
         "pair": "NAS100",
-        "name": "Nasdaq 100",
-        "total_trades": 34,
-        "wins": 27,
-        "losses": 7,
-        "tp2_count": 20,
-        "tp1_count": 7,
-        "win_rate": 79.4,
-        "profit_factor": 7.18,
-        "gross_win_r": 50.25,
-        "gross_loss_r": 7.0,
-        "net_r": 43.25
-      },
-      {
-        "pair": "US500",
-        "name": "S&P 500",
-        "total_trades": 25,
-        "wins": 18,
-        "losses": 7,
-        "tp2_count": 9,
-        "tp1_count": 9,
-        "win_rate": 72.0,
-        "profit_factor": 3.86,
-        "gross_win_r": 27.0,
-        "gross_loss_r": 7.0,
-        "net_r": 20.0
-      },
-      {
-        "pair": "US10Y",
-        "name": "US 10Y Yield",
-        "total_trades": 25,
-        "wins": 17,
-        "losses": 8,
-        "tp2_count": 11,
-        "tp1_count": 6,
-        "win_rate": 68.0,
-        "profit_factor": 3.66,
-        "gross_win_r": 29.25,
-        "gross_loss_r": 8.0,
-        "net_r": 21.25
-      },
-      {
-        "pair": "DXY",
-        "name": "US Dollar Index",
-        "total_trades": 25,
-        "wins": 17,
-        "losses": 8,
-        "tp2_count": 10,
-        "tp1_count": 7,
-        "win_rate": 68.0,
-        "profit_factor": 3.47,
-        "gross_win_r": 27.75,
-        "gross_loss_r": 8.0,
-        "net_r": 19.75
-      },
-      {
-        "pair": "BTC/USD",
-        "name": "Bitcoin",
-        "total_trades": 34,
-        "wins": 23,
-        "losses": 11,
-        "tp2_count": 17,
-        "tp1_count": 6,
-        "win_rate": 67.6,
-        "profit_factor": 3.89,
-        "gross_win_r": 42.75,
-        "gross_loss_r": 11.0,
-        "net_r": 31.75
-      },
-      {
-        "pair": "XAU/USD",
-        "name": "Gold (Emas)",
-        "total_trades": 34,
-        "wins": 22,
+        "name": "Nasdaq 100 Index",
+        "total_trades": 15,
+        "wins": 3,
         "losses": 12,
-        "tp2_count": 13,
-        "tp1_count": 9,
-        "win_rate": 64.7,
-        "profit_factor": 3.0,
-        "gross_win_r": 36.0,
-        "gross_loss_r": 12.0,
-        "net_r": 24.0
-      }
-    ],
-    "recent_trades": [
-      {
-        "date": "2026-12-28",
-        "pair": "ETH/USD",
-        "name": "Ethereum",
-        "action": "BUY",
-        "outcome": "TP1_BE (1.5R + Breakeven)",
-        "net_r": 0.75,
-        "conviction": 93
+        "tp2_count": 2,
+        "tp1_count": 1,
+        "win_rate": 20,
+        "ci_95": {
+          "low": 7,
+          "high": 45.2,
+          "margin": 19.1
+        },
+        "profit_factor": 0.33,
+        "gross_win_r": 4,
+        "gross_loss_r": 12,
+        "net_r": -8
       },
       {
-        "date": "2026-12-28",
         "pair": "US500",
-        "name": "S&P 500",
-        "action": "BUY",
-        "outcome": "SL_HIT (-1.0R Stop Loss)",
-        "net_r": -1.0,
-        "conviction": 80
+        "name": "S&P 500 Index",
+        "total_trades": 15,
+        "wins": 3,
+        "losses": 12,
+        "tp2_count": 2,
+        "tp1_count": 1,
+        "win_rate": 20,
+        "ci_95": {
+          "low": 7,
+          "high": 45.2,
+          "margin": 19.1
+        },
+        "profit_factor": 0.33,
+        "gross_win_r": 4,
+        "gross_loss_r": 12,
+        "net_r": -8
       },
       {
-        "date": "2026-12-28",
-        "pair": "US10Y",
-        "name": "US 10Y Yield",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 79
-      },
-      {
-        "date": "2026-12-28",
         "pair": "DXY",
         "name": "US Dollar Index",
-        "action": "SELL",
-        "outcome": "SL_HIT (-1.0R Stop Loss)",
-        "net_r": -1.0,
-        "conviction": 79
+        "total_trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "tp2_count": 0,
+        "tp1_count": 0,
+        "win_rate": 0,
+        "ci_95": {
+          "low": 0,
+          "high": 0,
+          "margin": 0
+        },
+        "profit_factor": 0,
+        "gross_win_r": 0,
+        "gross_loss_r": 0,
+        "net_r": 0
       },
       {
-        "date": "2026-12-25",
-        "pair": "XAU/USD",
-        "name": "Gold (Emas)",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 79
-      },
-      {
-        "date": "2026-12-25",
-        "pair": "BTC/USD",
-        "name": "Bitcoin",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 93
-      },
-      {
-        "date": "2026-12-25",
-        "pair": "NAS100",
-        "name": "Nasdaq 100",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 91
-      },
-      {
-        "date": "2026-12-19",
-        "pair": "XAU/USD",
-        "name": "Gold (Emas)",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 92
-      },
-      {
-        "date": "2026-12-19",
-        "pair": "BTC/USD",
-        "name": "Bitcoin",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 92
-      },
-      {
-        "date": "2026-12-19",
-        "pair": "NAS100",
-        "name": "Nasdaq 100",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 96
-      },
-      {
-        "date": "2026-12-15",
-        "pair": "ETH/USD",
-        "name": "Ethereum",
-        "action": "BUY",
-        "outcome": "TP1_BE (1.5R + Breakeven)",
-        "net_r": 0.75,
-        "conviction": 79
-      },
-      {
-        "date": "2026-12-15",
-        "pair": "US500",
-        "name": "S&P 500",
-        "action": "BUY",
-        "outcome": "TP1_BE (1.5R + Breakeven)",
-        "net_r": 0.75,
-        "conviction": 82
-      },
-      {
-        "date": "2026-12-15",
         "pair": "US10Y",
-        "name": "US 10Y Yield",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 87
-      },
-      {
-        "date": "2026-12-15",
-        "pair": "DXY",
-        "name": "US Dollar Index",
-        "action": "BUY",
-        "outcome": "TP1_BE (1.5R + Breakeven)",
-        "net_r": 0.75,
-        "conviction": 93
-      },
-      {
-        "date": "2026-12-08",
-        "pair": "XAU/USD",
-        "name": "Gold (Emas)",
-        "action": "BUY",
-        "outcome": "TP2_HIT (3.0R Target)",
-        "net_r": 2.25,
-        "conviction": 80
+        "name": "US 10Y Treasury Yield",
+        "total_trades": 0,
+        "wins": 0,
+        "losses": 0,
+        "tp2_count": 0,
+        "tp1_count": 0,
+        "win_rate": 0,
+        "ci_95": {
+          "low": 0,
+          "high": 0,
+          "margin": 0
+        },
+        "profit_factor": 0,
+        "gross_win_r": 0,
+        "gross_loss_r": 0,
+        "net_r": 0
       }
     ]
   }

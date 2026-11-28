@@ -422,10 +422,10 @@
 
     <!-- Top Live Price Ticker (Only Target Pairs) -->
     <div class="ticker-bar" id="topTickerBar">
-      <div class="ticker-item closed-market" id="item-XAU/USD"><span class="sym">XAU/USD (Emas)</span> <span class="market-pill closed" id="sess-XAU/USD">TUTUP</span> <span class="price" id="tick-XAU/USD">$3,650.00</span> <span class="chg up" id="chg-XAU/USD">+0.15%</span></div>
+      <div class="ticker-item closed-market" id="item-XAU/USD"><span class="sym">XAU/USD (Emas)</span> <span class="market-pill closed" id="sess-XAU/USD">TUTUP</span> <span class="price" id="tick-XAU/USD">$3,673.10</span> <span class="chg up" id="chg-XAU/USD">+0.15%</span></div>
       <div class="ticker-item" id="item-BTC/USD"><span class="sym">BTC/USD</span> <span class="market-pill open" id="sess-BTC/USD">24/7 LIVE</span> <span class="price" id="tick-BTC/USD">$59,788.00</span> <span class="chg down" id="chg-BTC/USD">-1.08%</span></div>
       <div class="ticker-item" id="item-ETH/USD"><span class="sym">ETH/USD</span> <span class="market-pill open" id="sess-ETH/USD">24/7 LIVE</span> <span class="price" id="tick-ETH/USD">$1,656.31</span> <span class="chg down" id="chg-ETH/USD">-2.06%</span></div>
-      <div class="ticker-item closed-market" id="item-DXY"><span class="sym">DXY (Dollar)</span> <span class="market-pill closed" id="sess-DXY">TUTUP</span> <span class="price" id="tick-DXY">104.014</span> <span class="chg up" id="chg-DXY">+0.33%</span></div>
+      <div class="ticker-item closed-market" id="item-DXY"><span class="sym">DXY (Dollar)</span> <span class="market-pill closed" id="sess-DXY">TUTUP</span> <span class="price" id="tick-DXY">103.757</span> <span class="chg up" id="chg-DXY">+0.33%</span></div>
       <div class="ticker-item closed-market" id="item-US10Y"><span class="sym">US10Y (Yield)</span> <span class="market-pill closed" id="sess-US10Y">TUTUP</span> <span class="price" id="tick-US10Y">4.936%</span> <span class="chg up" id="chg-US10Y">+1.82%</span></div>
       <div class="ticker-item closed-market" id="item-NAS100"><span class="sym">NAS100 (Nasdaq)</span> <span class="market-pill closed" id="sess-NAS100">TUTUP</span> <span class="price" id="tick-NAS100">25,480.20</span> <span class="chg up" id="chg-NAS100">+1.82%</span></div>
       <div class="ticker-item closed-market" id="item-US500"><span class="sym">US500 (S&P 500)</span> <span class="market-pill closed" id="sess-US500">TUTUP</span> <span class="price" id="tick-US500">7,297.49</span> <span class="chg up" id="chg-US500">+1.60%</span></div>
@@ -433,11 +433,19 @@
 
     <!-- Calibration Controller Panel -->
     <div class="calib-control">
-      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; flex-wrap:wrap; gap:8px;">
         <h4 style="margin:0; font:800 15px Manrope; color:#fff; display:flex; align-items:center; gap:8px;">
-          <span>⚙️ Panel Kalibrasi Sinyal Presisi (Hanya Sinyal Valid &amp; Kuat)</span>
+          <span>⚙️ Panel Kalibrasi Sinyal Presisi &amp; Acuan Broker (FBS ↔ CMC Markets)</span>
         </h4>
-        <span style="font-size:11px; color:var(--muted);">Filter Noise &amp; Fakeout Diaktifkan</span>
+        <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+          <label for="selectBrokerFeed" style="font-size:11px; color:var(--muted);">Feed Harga:</label>
+          <select id="selectBrokerFeed" style="background:rgba(4,12,20,0.9); color:var(--aqua); border:1px solid rgba(39,213,224,0.35); border-radius:8px; padding:4px 8px; font-size:11.5px; font-weight:700; cursor:pointer;">
+            <option value="fbs_standard">FBS Standard (Acuan CMC + Spread FBS)</option>
+            <option value="cmc_markets">CMC Markets (Acuan Spot/CFD)</option>
+            <option value="fbs_pro">FBS Pro / ECN (Raw Spread)</option>
+          </select>
+          <button class="btn-action" id="btnToggleBrokerCalib" style="font-size:11px; padding:4px 10px; border-color:rgba(24,209,154,0.4); color:var(--green);">🎯 Kalibrasi Selisih FBS ↔ CMC</button>
+        </div>
       </div>
       <div class="slider-row">
         <div class="slider-group">
@@ -457,6 +465,33 @@
           <input type="range" id="inputTtl" min="60" max="360" value="180" step="30">
         </div>
       </div>
+
+      <!-- Collapsible CMC Markets <-> FBS Spread & Offset Calibration Drawer -->
+      <div id="brokerCalibDrawer" style="display:none; margin-top:14px; padding:12px; background:rgba(2,10,18,0.75); border:1px solid rgba(39,213,224,0.22); border-radius:12px;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <div style="font:800 13px Manrope; color:#fff;">🎯 Kalibrasi Selisih Harga (Gap / Offset) CMC Markets ↔ Broker FBS</div>
+            <div style="font-size:11px; color:var(--muted);">Samakan harga terminal dengan MT4/MT5 FBS Anda. Masukkan <b>Selisih (±)</b> atau ketik langsung <b>Harga FBS Saat Ini</b> lalu klik <b>Sync</b> agar Entry, SL &amp; TP otomatis mengikuti harga FBS.</div>
+          </div>
+          <button class="btn-action" id="btnResetBrokerOffsets" style="font-size:11px; padding:4px 10px;">↺ Reset Selisih (0)</button>
+        </div>
+        <div style="overflow-x:auto;">
+          <table style="width:100%; border-collapse:collapse; font-size:11.5px;" class="mono">
+            <thead>
+              <tr style="border-bottom:1px solid rgba(255,255,255,0.1); color:var(--muted); text-align:left;">
+                <th style="padding:6px 8px;">Pair (FBS / CMC)</th>
+                <th style="padding:6px 8px;">Acuan CMC (Mid)</th>
+                <th style="padding:6px 8px;">Spread FBS</th>
+                <th style="padding:6px 8px;">Selisih CMC → FBS (±)</th>
+                <th style="padding:6px 8px;">Bid / Ask FBS</th>
+                <th style="padding:6px 8px;">Sync Harga App FBS</th>
+              </tr>
+            </thead>
+            <tbody id="brokerCalibTableBody"></tbody>
+          </table>
+        </div>
+      </div>
+
       <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; padding-top:10px; border-top:1px dashed rgba(255,255,255,0.08); font-size:12px; flex-wrap:wrap; gap:10px;">
         <div style="display:flex; align-items:center; gap:8px;">
           <span style="color:var(--muted);">📅 Sesi Pasar:</span>
@@ -802,6 +837,50 @@
     let APP_CONFIG = { ...MacroSignalEngine.CONFIG, simulateClosedMarkets: false };
     let CURRENT_STATS_PERIOD = '1m';
     const ORIGINAL_FRIDAY_PRICES = {};
+
+    // Broker Feed & CMC <-> FBS Offset State (persisted in localStorage)
+    const BROKER_STORAGE_KEY = 'macro_terminal_broker_v1';
+    let BROKER_STATE = {
+      brokerId: 'fbs_standard',
+      offsets: {}
+    };
+
+    function loadBrokerState() {
+      try {
+        const raw = localStorage.getItem(BROKER_STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            if (parsed.brokerId && MacroSignalEngine.BROKER_PROFILES[parsed.brokerId]) {
+              BROKER_STATE.brokerId = parsed.brokerId;
+            }
+            if (parsed.offsets && typeof parsed.offsets === 'object') {
+              BROKER_STATE.offsets = parsed.offsets;
+            }
+          }
+        }
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function saveBrokerState() {
+      try {
+        localStorage.setItem(BROKER_STORAGE_KEY, JSON.stringify(BROKER_STATE));
+      } catch (e) { /* ignore storage errors */ }
+    }
+
+    function getActiveQuote(assetKey, rawMid) {
+      return MacroSignalEngine.getBrokerQuote(assetKey, rawMid, BROKER_STATE.brokerId, BROKER_STATE.offsets);
+    }
+
+    function formatAssetPrice(assetKey, value) {
+      const spec = MacroSignalEngine.TARGET_ASSETS[assetKey] || { digits: 2, unit: '' };
+      const prefix = spec.unit === '$' ? '$' : '';
+      const suffix = spec.unit === '%' ? '%' : '';
+      return `${prefix}${Number(value).toLocaleString('en-US', { minimumFractionDigits: spec.digits, maximumFractionDigits: spec.digits })}${suffix}`;
+    }
+
+    loadBrokerState();
+
     let LIVE_DATA = {
       markets: null,
       indices: null,
@@ -964,6 +1043,115 @@
         clearSignalCache();
         renderAllSignals();
       });
+
+      const selBroker = $('#selectBrokerFeed');
+      if (selBroker) {
+        selBroker.value = BROKER_STATE.brokerId;
+        selBroker.addEventListener('change', e => {
+          BROKER_STATE.brokerId = e.target.value;
+          saveBrokerState();
+          applyBrokerRefresh();
+        });
+      }
+
+      const btnToggleCalib = $('#btnToggleBrokerCalib');
+      const drawer = $('#brokerCalibDrawer');
+      if (btnToggleCalib && drawer) {
+        btnToggleCalib.addEventListener('click', () => {
+          const isOpen = drawer.style.display !== 'none';
+          drawer.style.display = isOpen ? 'none' : 'block';
+          if (!isOpen) renderBrokerCalibTable();
+        });
+      }
+
+      const btnResetOffsets = $('#btnResetBrokerOffsets');
+      if (btnResetOffsets) {
+        btnResetOffsets.addEventListener('click', () => {
+          BROKER_STATE.offsets = {};
+          saveBrokerState();
+          applyBrokerRefresh();
+          renderBrokerCalibTable();
+        });
+      }
+    }
+
+    function applyBrokerRefresh() {
+      updateTicker();
+      renderAllSignals();
+      if ($('#brokerCalibDrawer') && $('#brokerCalibDrawer').style.display !== 'none') {
+        renderBrokerCalibTable();
+      }
+    }
+
+    function renderBrokerCalibTable() {
+      const tbody = $('#brokerCalibTableBody');
+      if (!tbody) return;
+      const pairs = (LIVE_DATA.markets && LIVE_DATA.markets.pairs) ? LIVE_DATA.markets.pairs : {};
+      const order = ['XAU/USD', 'BTC/USD', 'ETH/USD', 'NAS100', 'US500', 'DXY', 'US10Y'];
+
+      tbody.innerHTML = order.map(k => {
+        const spec = MacroSignalEngine.TARGET_ASSETS[k] || { digits: 2 };
+        const rawMid = pairs[k] && Number.isFinite(pairs[k].price) ? pairs[k].price : 0;
+        const q = getActiveQuote(k, rawMid);
+        const step = Math.pow(10, -spec.digits).toFixed(spec.digits);
+        return `
+          <tr style="border-bottom:1px solid rgba(255,255,255,0.05);">
+            <td style="padding:7px 8px; color:#fff; font-weight:700;">${esc(k)} <span style="font-size:10px; color:var(--muted);">(${esc(q.fbsSymbol)} / ${esc(q.cmcSymbol)})</span></td>
+            <td style="padding:7px 8px; color:var(--aqua);">${formatAssetPrice(k, q.cmcMid)}</td>
+            <td style="padding:7px 8px; color:var(--amber);">${q.spread.toFixed(spec.digits)} <span style="font-size:9.5px; color:var(--muted);">(CMC: ${q.cmcSpread})</span></td>
+            <td style="padding:7px 8px;">
+              <input type="number" step="${step}" value="${q.offset.toFixed(spec.digits)}" data-offset-key="${esc(k)}"
+                class="broker-offset-input"
+                style="width:88px; background:rgba(0,0,0,0.5); color:#fff; border:1px solid rgba(92,190,214,0.35); border-radius:6px; padding:3px 6px; font-family:var(--font-mono); font-size:11.5px;">
+            </td>
+            <td style="padding:7px 8px; color:var(--green); font-weight:700;" id="calib-bidask-${esc(k)}">${formatAssetPrice(k, q.bid)} / ${formatAssetPrice(k, q.ask)}</td>
+            <td style="padding:7px 8px;">
+              <div style="display:flex; gap:4px; align-items:center;">
+                <input type="number" step="${step}" placeholder="${q.brokerMid.toFixed(spec.digits)}" id="sync-fbs-${esc(k)}"
+                  style="width:96px; background:rgba(0,0,0,0.45); color:#fff; border:1px solid rgba(255,255,255,0.18); border-radius:6px; padding:3px 6px; font-family:var(--font-mono); font-size:11.5px;">
+                <button class="btn-action broker-sync-btn" data-sync-key="${esc(k)}" style="font-size:10.5px; padding:3px 8px;">Sync</button>
+              </div>
+            </td>
+          </tr>
+        `;
+      }).join('');
+
+      tbody.querySelectorAll('.broker-offset-input').forEach(inp => {
+        inp.addEventListener('change', e => {
+          const key = e.target.getAttribute('data-offset-key');
+          const val = parseFloat(e.target.value);
+          BROKER_STATE.offsets[key] = Number.isFinite(val) ? val : 0;
+          if (BROKER_STATE.brokerId === 'cmc_markets') {
+            BROKER_STATE.brokerId = 'fbs_standard';
+            const sel = $('#selectBrokerFeed');
+            if (sel) sel.value = 'fbs_standard';
+          }
+          saveBrokerState();
+          applyBrokerRefresh();
+        });
+      });
+
+      tbody.querySelectorAll('.broker-sync-btn').forEach(btn => {
+        btn.addEventListener('click', e => {
+          const key = e.target.getAttribute('data-sync-key');
+          const inp = document.getElementById(`sync-fbs-${key}`);
+          if (!inp) return;
+          const fbsPx = parseFloat(inp.value);
+          const rawMid = pairs[key] && Number.isFinite(pairs[key].price) ? pairs[key].price : null;
+          if (!Number.isFinite(fbsPx) || !Number.isFinite(rawMid)) return;
+          const spec = MacroSignalEngine.TARGET_ASSETS[key] || { digits: 2 };
+          const factor = Math.pow(10, spec.digits);
+          const offset = Math.round((fbsPx - rawMid) * factor) / factor;
+          BROKER_STATE.offsets[key] = offset;
+          if (BROKER_STATE.brokerId === 'cmc_markets') {
+            BROKER_STATE.brokerId = 'fbs_standard';
+            const sel = $('#selectBrokerFeed');
+            if (sel) sel.value = 'fbs_standard';
+          }
+          saveBrokerState();
+          applyBrokerRefresh();
+        });
+      });
     }
 
     // Load Data Files
@@ -1035,10 +1223,8 @@
         if (!item || !tickEl) continue;
 
         const session = getMarketSession(key);
-        const spec = MacroSignalEngine.TARGET_ASSETS[key] || { digits: 2, unit: '' };
-        const prefix = spec.unit === '$' ? '$' : '';
-        const suffix = spec.unit === '%' ? '%' : '';
-        const priceStr = `${prefix}${item.price.toLocaleString('en-US', { minimumFractionDigits: spec.digits, maximumFractionDigits: spec.digits })}${suffix}`;
+        const quote = getActiveQuote(key, item.price);
+        const priceStr = formatAssetPrice(key, quote.brokerMid);
         
         tickEl.textContent = priceStr;
         if (chgEl && Number.isFinite(item.changePct)) {
@@ -1261,7 +1447,7 @@
       const now = Date.now();
 
       for (const assetKey of ['NAS100', 'US500', 'US10Y', 'XAU/USD', 'BTC/USD', 'ETH/USD', 'DXY']) {
-        const item = pairs[assetKey] || { price: assetKey === 'XAU/USD' ? 3650.00 : 100, changePct: 0, bars: [] };
+        const item = pairs[assetKey] || { price: assetKey === 'XAU/USD' ? 3673.10 : 100, changePct: 0, bars: [] };
         const htfBars = htfPairs[assetKey] ? htfPairs[assetKey].bars : [];
 
         let signal = null;
@@ -1321,12 +1507,37 @@
           `;
         }
 
-        // Levels Box HTML
-        let levelsHtml = '';
+        // Broker Feed & CMC <-> FBS Offset Calibration
+        const quote = getActiveQuote(assetKey, item.price);
+        const offset = quote.offset || 0;
+        const roundPx = v => Math.round(v * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
+
+        let displayLevels = null;
         if (signal.levels) {
           const lv = signal.levels;
-          const prefix = spec.unit === '$' ? '$' : '';
-          const suffix = spec.unit === '%' ? '%' : '';
+          const entryMid = roundPx(lv.entry + offset);
+          const fbsExecEntry = isBuy
+            ? roundPx(entryMid + quote.spread / 2)
+            : roundPx(entryMid - quote.spread / 2);
+          displayLevels = {
+            ...lv,
+            entry: entryMid,
+            fbsExecEntry,
+            sl: roundPx(lv.sl + offset),
+            tp1: roundPx(lv.tp1 + offset),
+            tp2: roundPx(lv.tp2 + offset)
+          };
+        }
+
+        const displayBars = offset !== 0 && Array.isArray(item.bars)
+          ? item.bars.map(b => ({ ...b, o: b.o + offset, h: b.h + offset, l: b.l + offset, c: b.c + offset }))
+          : item.bars;
+
+        // Levels Box HTML
+        let levelsHtml = '';
+        if (displayLevels) {
+          const lv = displayLevels;
+          const execSide = isBuy ? 'Ask' : 'Bid';
           levelsHtml = `
             <div class="matrix-box">
               <div class="matrix-row">
@@ -1335,19 +1546,19 @@
               </div>
               <div class="matrix-row">
                 <span>Harga Entry (Limit OTE):</span>
-                <b>${prefix}${lv.entry.toLocaleString()}${suffix}</b>
+                <b>${formatAssetPrice(assetKey, lv.entry)} <small style="font-size:10px; color:var(--aqua);">(${esc(quote.brokerLabel)} ${execSide}: ${formatAssetPrice(assetKey, lv.fbsExecEntry)})</small></b>
               </div>
               <div class="matrix-row">
                 <span>Stop Loss (SL Struktural):</span>
-                <b class="red">${prefix}${lv.sl.toLocaleString()}${suffix} (${lv.riskPips} ${spec.unit === '$' || spec.unit === 'pts' ? 'pts' : 'pips'})</b>
+                <b class="red">${formatAssetPrice(assetKey, lv.sl)} (${lv.riskPips} ${spec.unit === '$' || spec.unit === 'pts' ? 'pts' : 'pips'})</b>
               </div>
               <div class="matrix-row">
                 <span>Take Profit 1 (TP1 1.5R):</span>
-                <b class="green">${prefix}${lv.tp1.toLocaleString()}${suffix} <small style="font-size:10px; color:var(--muted);">(Tutup 50% + SL ke BE)</small></b>
+                <b class="green">${formatAssetPrice(assetKey, lv.tp1)} <small style="font-size:10px; color:var(--muted);">(Tutup 50% + SL ke BE)</small></b>
               </div>
               <div class="matrix-row">
                 <span>Take Profit 2 (TP2 3.0R):</span>
-                <b class="green">${prefix}${lv.tp2.toLocaleString()}${suffix} <small style="font-size:10px; color:var(--muted);">(Full Runner Target)</small></b>
+                <b class="green">${formatAssetPrice(assetKey, lv.tp2)} <small style="font-size:10px; color:var(--muted);">(Full Runner Target)</small></b>
               </div>
               <div class="matrix-row">
                 <span>Risk : Reward Ratio:</span>
@@ -1381,7 +1592,7 @@
           ? `<span style="font-size:9.5px; color:var(--green); font-weight:800; background:rgba(24,209,154,0.12); padding:2px 7px; border-radius:6px; border:1px solid rgba(24,209,154,0.3); margin-left:4px;">🟢 24/7 LIVE</span>`
           : `<span style="font-size:9.5px; color:var(--amber); font-weight:800; background:rgba(242,184,75,0.12); padding:2px 7px; border-radius:6px; border:1px solid rgba(242,184,75,0.3); margin-left:4px;">⏸️ PASAR TUTUP (${session.nextOpen || 'SENIN'})</span>`;
 
-        const chartSvgHtml = generateCardChartSvg(item.bars, signal.levels, item.price, spec, signal);
+        const chartSvgHtml = generateCardChartSvg(displayBars, displayLevels, quote.brokerMid, spec, signal);
 
         const cardClass = isLocked ? (isBuy ? 'locked-buy' : 'locked-sell') : 'waiting';
         const badgeClass = isLocked ? (isBuy ? 'buy' : 'sell') : 'wait';
@@ -1413,16 +1624,21 @@
                 <div class="badge-locked ${badgeClass}">${badgeText}</div>
               </div>
 
-              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:8px;">
+              <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px;">
                 <div style="display:flex; align-items:baseline; gap:8px;">
                   <span class="mono card-price" id="card-price-${assetKey}" style="font-size:22px; font-weight:800; color:#fff;">
-                    ${spec.unit === '$' ? '$' : ''}${item.price.toLocaleString('en-US', { minimumFractionDigits: spec.digits, maximumFractionDigits: spec.digits })}${spec.unit === '%' ? '%' : ''}
+                    ${formatAssetPrice(assetKey, quote.brokerMid)}
                   </span>
                   ${liveIndicatorHtml}
                 </div>
                 <span style="font-size:12px; font-weight:700; color:${signal.convictionScore >= 75 ? 'var(--green)' : 'var(--muted)'};">
                   Conviction: ${signal.convictionScore}% (${signal.convictionLabel})
                 </span>
+              </div>
+
+              <div id="card-bidask-${assetKey}" style="display:flex; justify-content:space-between; align-items:center; font-size:10.5px; font-family:var(--font-mono); background:rgba(3,12,20,0.65); border:1px solid rgba(92,190,214,0.16); border-radius:8px; padding:4px 8px; margin-bottom:8px; flex-wrap:wrap; gap:6px;">
+                <span><b style="color:var(--aqua);">${esc(quote.brokerLabel)}</b> · Bid: <b style="color:#fff;">${formatAssetPrice(assetKey, quote.bid)}</b> | Ask: <b style="color:#fff;">${formatAssetPrice(assetKey, quote.ask)}</b></span>
+                <span style="color:var(--muted);">Spread: <b style="color:var(--amber);">${quote.spread.toFixed(spec.digits)}</b> · Selisih CMC: <b style="color:${quote.offset === 0 ? 'var(--green)' : 'var(--aqua)'};">${quote.offset >= 0 ? '+' : ''}${quote.offset.toFixed(spec.digits)}</b></span>
               </div>
 
               <div id="expiry-box-${assetKey}">
@@ -1468,8 +1684,19 @@
       });
 
       if (!signal || !signal.levels) return;
+      const quote = getActiveQuote(assetKey, item.price);
+      const offset = quote.offset || 0;
+      const roundPx = v => Math.round(v * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
       const lv = signal.levels;
-      const text = `[MacroIntel Signal]\nAset: ${assetKey} (${spec.name})\nAksi: ${signal.signalDirection} (LOCKED)\nOrder: ${lv.orderType}\nEntry: ${lv.entry}\nSL: ${lv.sl}\nTP1: ${lv.tp1} (50% + BE)\nTP2: ${lv.tp2}\nRRR: ${lv.rrr}\nMasa Expired: ${signal.expiration ? signal.expiration.expiresAtFormatted : 'Active'}`;
+      const entryMid = roundPx(lv.entry + offset);
+      const execEntry = signal.signalDirection === 'BUY'
+        ? roundPx(entryMid + quote.spread / 2)
+        : roundPx(entryMid - quote.spread / 2);
+      const sl = roundPx(lv.sl + offset);
+      const tp1 = roundPx(lv.tp1 + offset);
+      const tp2 = roundPx(lv.tp2 + offset);
+
+      const text = `[MacroIntel Signal - ${quote.brokerLabel}]\nAset: ${assetKey} (${spec.name})\nAksi: ${signal.signalDirection} (LOCKED)\nOrder: ${lv.orderType}\nEntry (${quote.brokerLabel} ${signal.signalDirection === 'BUY' ? 'Ask' : 'Bid'}): ${execEntry} (Mid: ${entryMid})\nSL: ${sl}\nTP1: ${tp1} (50% + BE)\nTP2: ${tp2}\nSpread: ${quote.spread} | Selisih CMC: ${offset >= 0 ? '+' : ''}${offset}\nRRR: ${lv.rrr}\nMasa Expired: ${signal.expiration ? signal.expiration.expiresAtFormatted : 'Active'}`;
       
       navigator.clipboard.writeText(text).then(() => {
         alert(`Sinyal ${assetKey} berhasil disalin ke clipboard!`);
@@ -1683,10 +1910,10 @@
 
         // Volatility & realistic price boundaries for each macro pair
         const ASSET_STEP_PROPS = {
-          'XAU/USD': { minDelta: -0.35, maxDelta: 0.35, digits: 2, meanReversionBias: 3650.00 },
+          'XAU/USD': { minDelta: -0.35, maxDelta: 0.35, digits: 2, meanReversionBias: 3673.10 },
           'BTC/USD': { minDelta: -12.50, maxDelta: 12.50, digits: 2, meanReversionBias: 59788.00 },
           'ETH/USD': { minDelta: -0.45, maxDelta: 0.45, digits: 2, meanReversionBias: 1656.31 },
-          'DXY':     { minDelta: -0.008, maxDelta: 0.008, digits: 3, meanReversionBias: 104.014 },
+          'DXY':     { minDelta: -0.008, maxDelta: 0.008, digits: 3, meanReversionBias: 103.757 },
           'US10Y':   { minDelta: -0.003, maxDelta: 0.003, digits: 3, meanReversionBias: 4.936 },
           'NAS100':  { minDelta: -1.80, maxDelta: 1.80, digits: 2, meanReversionBias: 25480.20 },
           'US500':   { minDelta: -0.45, maxDelta: 0.45, digits: 2, meanReversionBias: 7297.49 }
@@ -1764,9 +1991,9 @@
         const isUp = newPrice >= oldPrice;
 
         const spec = MacroSignalEngine.TARGET_ASSETS[assetKey] || { digits: 2, unit: '' };
-        const prefix = spec.unit === '$' ? '$' : '';
-        const suffix = spec.unit === '%' ? '%' : '';
-        const formattedPx = `${prefix}${newPrice.toLocaleString('en-US', { minimumFractionDigits: spec.digits, maximumFractionDigits: spec.digits })}${suffix}`;
+        const quote = getActiveQuote(assetKey, newPrice);
+        const offset = quote.offset || 0;
+        const formattedPx = formatAssetPrice(assetKey, quote.brokerMid);
 
         // 1. Update Top Ticker Element
         const tickEl = document.getElementById(`tick-${assetKey}`);
@@ -1786,7 +2013,7 @@
           chgEl.className = `chg ${pair.changePct >= 0 ? 'up' : 'down'}`;
         }
 
-        // 2. Update Card Price Element
+        // 2. Update Card Price & Bid/Ask Element
         const cardPriceEl = document.getElementById(`card-price-${assetKey}`);
         if (cardPriceEl) {
           cardPriceEl.textContent = formattedPx;
@@ -1798,14 +2025,31 @@
           }, 700);
         }
 
+        const bidAskEl = document.getElementById(`card-bidask-${assetKey}`);
+        if (bidAskEl) {
+          bidAskEl.innerHTML = `<span><b style="color:var(--aqua);">${esc(quote.brokerLabel)}</b> · Bid: <b style="color:#fff;">${formatAssetPrice(assetKey, quote.bid)}</b> | Ask: <b style="color:#fff;">${formatAssetPrice(assetKey, quote.ask)}</b></span><span style="color:var(--muted);">Spread: <b style="color:var(--amber);">${quote.spread.toFixed(spec.digits)}</b> · Selisih CMC: <b style="color:${offset === 0 ? 'var(--green)' : 'var(--aqua)'};">${offset >= 0 ? '+' : ''}${offset.toFixed(spec.digits)}</b></span>`;
+        }
+
         // 3. Update Visual Candlestick & Live Price SVG Chart
         const chartBox = document.getElementById(`chart-box-${assetKey}`);
         if (chartBox) {
           const cachedSignal = SIGNAL_CACHE[assetKey];
+          const roundPx = v => Math.round(v * Math.pow(10, spec.digits)) / Math.pow(10, spec.digits);
+          const rawLevels = cachedSignal && cachedSignal.levels ? cachedSignal.levels : null;
+          const shiftedLevels = rawLevels && offset !== 0 ? {
+            ...rawLevels,
+            entry: roundPx(rawLevels.entry + offset),
+            sl: roundPx(rawLevels.sl + offset),
+            tp1: roundPx(rawLevels.tp1 + offset),
+            tp2: roundPx(rawLevels.tp2 + offset)
+          } : rawLevels;
+          const shiftedBars = offset !== 0 && Array.isArray(pair.bars)
+            ? pair.bars.map(b => ({ ...b, o: b.o + offset, h: b.h + offset, l: b.l + offset, c: b.c + offset }))
+            : pair.bars;
           chartBox.innerHTML = generateCardChartSvg(
-            pair.bars,
-            cachedSignal && cachedSignal.levels ? cachedSignal.levels : null,
-            newPrice,
+            shiftedBars,
+            shiftedLevels,
+            quote.brokerMid,
             spec,
             cachedSignal || { htf: {} }
           );

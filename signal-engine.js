@@ -780,12 +780,101 @@
   }
 
   /* ==========================================================================
-     9. PUBLIC EXPORTS
+     9. BROKER FEED & CMC MARKETS <-> FBS SPREAD/OFFSET ENGINE
+     ========================================================================== */
+  const BROKER_PROFILES = {
+    fbs_standard: {
+      id: 'fbs_standard',
+      label: 'FBS Standard (MT4/MT5 · Acuan CMC)',
+      shortLabel: 'FBS STD',
+      spreadKey: 'fbsSpread'
+    },
+    cmc_markets: {
+      id: 'cmc_markets',
+      label: 'CMC Markets (CFD Reference)',
+      shortLabel: 'CMC MKT',
+      spreadKey: 'cmcSpread'
+    },
+    fbs_pro: {
+      id: 'fbs_pro',
+      label: 'FBS Pro / ECN (Raw Spread)',
+      shortLabel: 'FBS PRO',
+      spreadKey: 'fbsProSpread'
+    }
+  };
+
+  const BROKER_PAIR_SPECS = {
+    'XAU/USD': { cmcSymbol: 'XAU/USD', fbsSymbol: 'XAUUSD', cmcSpread: 0.25, fbsSpread: 0.45, fbsProSpread: 0.20, defaultOffset: 0.00 },
+    'BTC/USD': { cmcSymbol: 'BTC/USD', fbsSymbol: 'BTCUSD', cmcSpread: 15.00, fbsSpread: 19.70, fbsProSpread: 12.00, defaultOffset: 0.00 },
+    'ETH/USD': { cmcSymbol: 'ETH/USD', fbsSymbol: 'ETHUSD', cmcSpread: 1.20, fbsSpread: 2.00, fbsProSpread: 1.00, defaultOffset: 0.00 },
+    'DXY':     { cmcSymbol: 'USDX',    fbsSymbol: 'DXY',    cmcSpread: 0.020, fbsSpread: 0.035, fbsProSpread: 0.015, defaultOffset: 0.000 },
+    'US10Y':   { cmcSymbol: 'US10Y',   fbsSymbol: 'US10Y',  cmcSpread: 0.005, fbsSpread: 0.008, fbsProSpread: 0.004, defaultOffset: 0.000 },
+    'NAS100':  { cmcSymbol: 'US NDAQ 100', fbsSymbol: 'US100', cmcSpread: 1.20, fbsSpread: 2.10, fbsProSpread: 1.10, defaultOffset: 0.00 },
+    'US500':   { cmcSymbol: 'US SPX 500',  fbsSymbol: 'US500', cmcSpread: 0.40, fbsSpread: 0.60, fbsProSpread: 0.35, defaultOffset: 0.00 }
+  };
+
+  function getBrokerQuote(assetKey, rawMidPrice, brokerId = 'fbs_standard', customOffsets = {}) {
+    const spec = TARGET_ASSETS[assetKey] || { digits: 2 };
+    const bSpec = BROKER_PAIR_SPECS[assetKey] || {
+      cmcSymbol: assetKey,
+      fbsSymbol: assetKey,
+      cmcSpread: spec.typicalSpread || 0.2,
+      fbsSpread: spec.typicalSpread || 0.4,
+      fbsProSpread: spec.typicalSpread || 0.2,
+      defaultOffset: 0
+    };
+    const profile = BROKER_PROFILES[brokerId] || BROKER_PROFILES.fbs_standard;
+    const digits = spec.digits || 2;
+    const factor = Math.pow(10, digits);
+    const round = v => Math.round(v * factor) / factor;
+
+    const cmcMid = round(rawMidPrice);
+    const cmcSpread = bSpec.cmcSpread;
+    const cmcBid = round(cmcMid - cmcSpread / 2);
+    const cmcAsk = round(cmcMid + cmcSpread / 2);
+
+    const customOffset = Number.isFinite(Number(customOffsets && customOffsets[assetKey]))
+      ? Number(customOffsets[assetKey])
+      : bSpec.defaultOffset;
+    // CMC Markets mode uses 0 offset from CMC mid; FBS modes apply the CMC->FBS offset
+    const activeOffset = brokerId === 'cmc_markets' ? 0 : customOffset;
+
+    const activeSpread = bSpec[profile.spreadKey] || bSpec.fbsSpread;
+    const brokerMid = round(cmcMid + activeOffset);
+    const bid = round(brokerMid - activeSpread / 2);
+    const ask = round(brokerMid + activeSpread / 2);
+    const spreadDiffFromCmc = round(activeSpread - cmcSpread);
+
+    return {
+      assetKey,
+      brokerId: profile.id,
+      brokerLabel: profile.shortLabel,
+      symbol: brokerId === 'cmc_markets' ? bSpec.cmcSymbol : bSpec.fbsSymbol,
+      cmcSymbol: bSpec.cmcSymbol,
+      fbsSymbol: bSpec.fbsSymbol,
+      cmcMid,
+      cmcBid,
+      cmcAsk,
+      cmcSpread,
+      offset: round(activeOffset),
+      brokerMid,
+      bid,
+      ask,
+      spread: activeSpread,
+      spreadDiffFromCmc
+    };
+  }
+
+  /* ==========================================================================
+     10. PUBLIC EXPORTS
      ========================================================================== */
   return {
     CONFIG: DEFAULT_CONFIG,
     TARGET_ASSETS,
     MACRO_CATEGORIES,
+    BROKER_PROFILES,
+    BROKER_PAIR_SPECS,
+    getBrokerQuote,
     parseNum,
     categoryOf,
     computeMacroSurprise,

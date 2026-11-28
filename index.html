@@ -1492,10 +1492,14 @@
       // Target Levels Overlay
       let linesHtml = '';
       if (levels) {
+        const isSellDir = (signal && signal.signalDirection === 'SELL') || (levels.orderType && String(levels.orderType).includes('SELL'));
+        const entryColor = isSellDir ? '#ff647d' : '#18d19a';
+        const entryBg = isSellDir ? 'rgba(255,100,125,0.22)' : 'rgba(24,209,154,0.22)';
+        const entryLabel = isSellDir ? 'LIMIT SELL' : 'LIMIT BUY';
         const targetLines = [
           { p: levels.tp2, color: '#18d19a', label: 'TP2 (3.0R)', bg: 'rgba(24,209,154,0.22)' },
-          { p: levels.tp1, color: '#27d5e0', label: 'TP1 (1.5R)', bg: 'rgba(39,213,224,0.22)' },
-          { p: levels.entry, color: '#5db7e8', label: 'ENTRY OTE', bg: 'rgba(93,183,232,0.22)', solid: true },
+          { p: levels.tp1, color: '#18d19a', label: 'TP1 (1.5R)', bg: 'rgba(24,209,154,0.22)' },
+          { p: levels.entry, color: entryColor, label: entryLabel, bg: entryBg, solid: true },
           { p: levels.sl, color: '#ff647d', label: 'SL STRUCT', bg: 'rgba(255,100,125,0.22)' }
         ];
 
@@ -1826,11 +1830,11 @@
             <div class="matrix-box">
               <div class="matrix-row">
                 <span>Tipe Order:</span>
-                <b class="aqua">${lv.orderType}</b>
+                <b class="${isBuy ? 'green' : 'red'}">${lv.orderType}</b>
               </div>
               <div class="matrix-row">
                 <span>Harga Entry (Limit OTE):</span>
-                <b>${formatAssetPrice(assetKey, lv.entry)} <small style="font-size:10px; color:var(--aqua);">(${esc(quote.brokerLabel)} ${execSide}: ${formatAssetPrice(assetKey, lv.fbsExecEntry)})</small></b>
+                <b class="${isBuy ? 'green' : 'red'}">${formatAssetPrice(assetKey, lv.entry)} <small style="font-size:10px; color:${isBuy ? 'var(--green)' : 'var(--red)'};">(${esc(quote.brokerLabel)} ${execSide}: ${formatAssetPrice(assetKey, lv.fbsExecEntry)})</small></b>
               </div>
               <div class="matrix-row">
                 <span>Stop Loss (SL Struktural):</span>

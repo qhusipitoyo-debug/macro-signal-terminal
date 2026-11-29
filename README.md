@@ -106,6 +106,9 @@ macro-signal-terminal/
 ├── signal-engine.js    # Mesin kalibrasi kuantitatif multi-faktor terintegrasi
 ├── theme.css           # Styling cyberpunk terminal, animasi glowing & kartu eksekusi
 ├── server.py           # Web server Python ringan dengan API proxy quotes & CORS bypass
+├── run_agent.py        # Agent CLI: analisis rule-based + MacroIntel engine
+├── requirements-agent.txt # Dependensi Python untuk agent
+├── agent/              # Modul agent (data, sentiment, indikator, risk, MacroIntel bridge)
 ├── README.md           # Dokumentasi teknis & panduan lengkap
 └── data/               # Data historis bar 1m, HTF harian, sentimen, dan kalender
     ├── calendar.json   # Kalender ekonomi global dan US high/medium impact
@@ -115,3 +118,24 @@ macro-signal-terminal/
     ├── sentiment.json  # Data yield 10Y riil/nominal, DXY, implied Fed rate, dan ETF flows
     └── htf.json        # Bar harian historis (Yahoo Finance) untuk analisa struktur HTF
 ```
+
+
+---
+
+## 🤖 Agent AI (Analisis Pasar)
+
+Integrasi agent untuk membantu analisa sentimen dan sinyal market (BTC/ETH) menggunakan data live + Fear & Greed publik + MacroIntel `signal-engine.js`.
+
+### Jalankan Agent
+
+```bash
+pip install -r requirements-agent.txt
+python3 run_agent.py --symbols BTC-USD ETH-USD --engine both
+```
+
+Mode:
+- `--engine rule` : rule-based agent
+- `--engine macrointel` : MacroIntel engine
+- `--engine both` : gabungan (default)
+
+Output disimpan ke `logs/latest_signals.json`. Opsional: set `OPENROUTER_API_KEY` di `.env` untuk komentar LLM. Agent ini alat analisis, **bukan jaminan profit**.

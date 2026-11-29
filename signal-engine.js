@@ -741,6 +741,32 @@
     };
   }
 
+
+  // News impact matrix: per-category, per-asset impact for macroSurprise.dir = +1 (hawkish/stronger USD-positive)
+  // dir=-1 uses opposite sign. Values are clamped contribution units.
+  const NEWS_IMPACT_MATRIX = {
+    cpi:      { 'XAU/USD': -0.75, 'BTC/USD': -0.55, 'ETH/USD': -0.60, 'DXY': 0.85, 'US10Y': 0.80, 'NAS100': -0.55, 'US500': -0.45 },
+    ppi:      { 'XAU/USD': -0.65, 'BTC/USD': -0.45, 'ETH/USD': -0.50, 'DXY': 0.75, 'US10Y': 0.70, 'NAS100': -0.45, 'US500': -0.35 },
+    pce:      { 'XAU/USD': -0.75, 'BTC/USD': -0.55, 'ETH/USD': -0.60, 'DXY': 0.85, 'US10Y': 0.80, 'NAS100': -0.55, 'US500': -0.45 },
+    nfp:      { 'XAU/USD': -0.60, 'BTC/USD': -0.40, 'ETH/USD': -0.45, 'DXY': 0.80, 'US10Y': 0.75, 'NAS100': -0.30, 'US500': -0.20 },
+    unemp:    { 'XAU/USD': -0.55, 'BTC/USD': -0.35, 'ETH/USD': -0.40, 'DXY': 0.70, 'US10Y': 0.65, 'NAS100': -0.25, 'US500': -0.20 },
+    claims:   { 'XAU/USD': -0.45, 'BTC/USD': -0.30, 'ETH/USD': -0.35, 'DXY': 0.60, 'US10Y': 0.55, 'NAS100': -0.20, 'US500': -0.15 },
+    rate:     { 'XAU/USD': -0.85, 'BTC/USD': -0.70, 'ETH/USD': -0.75, 'DXY': 0.95, 'US10Y': 0.90, 'NAS100': -0.70, 'US500': -0.60 },
+    gdp:      { 'XAU/USD': -0.35, 'BTC/USD': -0.15, 'ETH/USD': -0.20, 'DXY': 0.55, 'US10Y': 0.45, 'NAS100': 0.15,  'US500': 0.20 },
+    retail:   { 'XAU/USD': -0.35, 'BTC/USD': -0.20, 'ETH/USD': -0.25, 'DXY': 0.55, 'US10Y': 0.45, 'NAS100': -0.10, 'US500': -0.05 },
+    ism:      { 'XAU/USD': -0.40, 'BTC/USD': -0.20, 'ETH/USD': -0.25, 'DXY': 0.60, 'US10Y': 0.50, 'NAS100': -0.10, 'US500': -0.05 },
+    general:  { 'XAU/USD': -0.30, 'BTC/USD': -0.25, 'ETH/USD': -0.30, 'DXY': 0.50, 'US10Y': 0.45, 'NAS100': -0.20, 'US500': -0.15 }
+  };
+
+  function getNewsImpactForAsset(assetKey, macroSurprise) {
+    if (!macroSurprise || !macroSurprise.isMeaningful || !macroSurprise.dir) return { impact: 0, category: macroSurprise?.category || 'general' };
+    const cat = macroSurprise.category || 'general';
+    const m = NEWS_IMPACT_MATRIX[cat] || NEWS_IMPACT_MATRIX.general;
+    const base = Number(m[assetKey] ?? m.general ?? 0);
+    const strength = Math.max(0.2, Math.min(1.0, Number(macroSurprise.strength) || 0.5));
+    return { impact: Math.max(-1, Math.min(1, base * macroSurprise.dir * strength)), category: cat, base, strength };
+  }
+
   /* ==========================================================================
      8. MASTER CALIBRATED SIGNAL ENGINE (LOCKED SIGNALS + TTL EXPIRY)
      ========================================================================== */
@@ -778,10 +804,11 @@
     const effectiveIpoBeta = Number.isFinite(ipoItem.beta) ? ipoItem.beta : spec.anthropicBeta;
 
     // 4. Macro & Fundamental Score per Asset [-1.0, +1.0]
-    // Combines Real Yield (2.79%), DXY Z-score, CPI surprise, ETF/Crypto flows
+    // Combines news impact matrix, Real Yield, DXY Z-score, CPI surprise, ETF/Crypto flows
     let macroScore = 0;
-    if (macroSurprise && macroSurprise.dir !== 0) {
-      macroScore += macroSurprise.dir * (spec.macroBeta >= 0 ? 1 : -1) * (macroSurprise.strength || 0.5) * 0.50;
+    const newsImpact = getNewsImpactForAsset(assetKey, macroSurprise);
+    if (newsImpact.impact !== 0) {
+      macroScore += newsImpact.impact * 0.60; // calibrated weight for direct news impact
     }
     if (sentimentData && sentimentData.drivers) {
       const dr = sentimentData.drivers;
@@ -1021,10 +1048,10 @@
         note: spike.note
       },
       {
-        factor: 'Faktor Makro / Yield / ETF',
+        factor: 'Faktor Makro / Yield / ETF / News',
         status: `${macroContr >= 0 ? '+' : ''}${macroContr.toFixed(2)} (${macroContr > 0.1 ? 'BULL' : macroContr < -0.1 ? 'BEAR' : 'NETRAL'})`,
         passed: isAligned ? (isCandidateBuy ? macroContr >= -0.05 : macroContr <= 0.05) : Math.abs(macroContr) >= 0.1,
-        note: `Skor Makro/Yield/DXY/ETF: ${macroContr >= 0 ? '+' : ''}${macroContr.toFixed(2)}`
+        note: `Skor Makro: ${macroContr >= 0 ? '+' : ''}${macroContr.toFixed(2)} · News ${newsImpact.category} impact ${newsImpact.impact >= 0 ? '+' : ''}${newsImpact.impact.toFixed(2)}`
       },
       {
         factor: isCrypto && !isTradOpen ? 'Rezim Kripto Live 24/7' : 'Rezim Risk On/Off',
@@ -1082,6 +1109,7 @@
       fakeoutGuard: fakeout,
       riskRegime: risk,
       anthropicImpact: ipoItem,
+      newsImpact,
       capitalRotation: rotationInfo,
       confluenceChecklist,
       executionRule: 'Aturan Ketat: Sinyal hanya terkunci jika Skor HTF & Skor Komposit searah dan keduanya melewati ±0.20.'
@@ -1194,6 +1222,7 @@
     computeAtr,
     detectPriceSpike,
     detectFakeout,
+    getNewsImpactForAsset,
     generateCalibratedSignal
   };
 });

@@ -973,8 +973,12 @@
 
     // Global Locked Signals Cache to preserve locked entry/SL/TP and strict countdowns
     const SIGNAL_CACHE = {};
+    // Terminal outcomes (TP hit / SL hit / expired) of resolved signals, per asset.
+    // Used to stop showing stale locked signals and to trigger NEW signal generation.
+    const SIGNAL_OUTCOMES = {};
     function clearSignalCache() {
       for (const k in SIGNAL_CACHE) delete SIGNAL_CACHE[k];
+      for (const k in SIGNAL_OUTCOMES) delete SIGNAL_OUTCOMES[k];
     }
 
     // Calibration Slider Listeners
@@ -1750,33 +1754,68 @@
 
         let signal = freshSignal;
         const cached = SIGNAL_CACHE[assetKey];
-        if (cached && cached.isLocked && cached.expiration && now < cached.expiration.expiresAt) {
+        const hasCachedLock = !!(cached && cached.isLocked);
+        // A cached lock is only usable while open & unexpired; a terminal outcome
+        // (TP1/TP2 tercapai, SL ditembus, atau TTL terlewat) releases the stale lock
+        // so the next valid setup can produce a NEW signal & entry.
+        const cacheUsable = !!(hasCachedLock && cached.expiration && now < cached.expiration.expiresAt && cached.outcome && cached.outcome.status === 'OPEN');
+
+        if (cacheUsable) {
           const sameDir = freshSignal && freshSignal.signalDirection === cached.signalDirection;
           const oppositeLocked = freshSignal && freshSignal.isLocked && freshSignal.signalDirection !== cached.signalDirection;
           const htfFlipped = freshSignal && ((cached.signalDirection === 'BUY' && freshSignal.htf && freshSignal.htf.isBearish) || (cached.signalDirection === 'SELL' && freshSignal.htf && freshSignal.htf.isBullish));
           if (sameDir && !htfFlipped) {
-            // Keep locked execution levels/timer, but refresh dynamic diagnostics
-            signal = {
-              ...freshSignal,
+            // Keep locked execution levels/timer, but refresh dynamic diagnostics + re-resolve outcome vs live price
+            const recomputedOutcome = MacroSignalEngine.evaluateLockedOutcome({
               levels: cached.levels,
-              expiration: cached.expiration,
-              isLocked: true,
-              signalStatus: cached.signalStatus,
-              signalDirection: cached.signalDirection
-            };
-            SIGNAL_CACHE[assetKey] = signal;
+              direction: cached.signalDirection,
+              currentPrice: item.price,
+              isExpired: !!(cached.expiration && cached.expiration.expiresAt <= now)
+            });
+            if (recomputedOutcome && recomputedOutcome.status && recomputedOutcome.status !== 'OPEN') {
+              // Stale lock already resolved (TP1/TP2 tercapai atau SL ditembus) -> lepas & evaluasi ulang
+              // untuk menghasilkan SINYAL BARU + entry baru.
+              delete SIGNAL_CACHE[assetKey];
+              SIGNAL_OUTCOMES[assetKey] = recomputedOutcome;
+              if (freshSignal && freshSignal.isLocked) {
+                SIGNAL_CACHE[assetKey] = freshSignal;
+                SIGNAL_OUTCOMES[assetKey] = null;
+              }
+            } else {
+              SIGNAL_OUTCOMES[assetKey] = null;
+              signal = {
+                ...freshSignal,
+                levels: cached.levels,
+                expiration: cached.expiration,
+                isLocked: true,
+                signalStatus: cached.signalStatus,
+                signalDirection: cached.signalDirection,
+                outcome: recomputedOutcome
+              };
+              SIGNAL_CACHE[assetKey] = signal;
+            }
           } else if (oppositeLocked || htfFlipped || !freshSignal || !freshSignal.isLocked) {
             // Invalidate stale/wrong-direction lock
             if (freshSignal && freshSignal.isLocked) SIGNAL_CACHE[assetKey] = freshSignal;
             else delete SIGNAL_CACHE[assetKey];
+            if (freshSignal && freshSignal.isLocked) SIGNAL_OUTCOMES[assetKey] = null;
             signal = freshSignal;
           } else {
             signal = cached;
           }
         } else if (freshSignal && freshSignal.isLocked) {
+          // No usable cached lock (expired/terminal/missing) -> adopt fresh lock as NEW signal & NEW entry
           SIGNAL_CACHE[assetKey] = freshSignal;
+          SIGNAL_OUTCOMES[assetKey] = null;
+          signal = freshSignal;
         } else {
+          // No usable cached lock -> evaluate fresh signal (new lock & entry, or WAIT / NO TRADE).
+          // A terminal cached outcome (TP hit / SL hit / expired) is surfaced as resolved so the
+          // stale signal stops appearing and the next valid setup can generate a NEW signal.
+          const releasedOutcome = (cached && cached.outcome && cached.outcome.status && cached.outcome.status !== 'OPEN') ? cached.outcome : null;
+          SIGNAL_OUTCOMES[assetKey] = releasedOutcome;
           delete SIGNAL_CACHE[assetKey];
+          signal = freshSignal;
         }
 
         // Mode Live: for closed traditional markets (weekend/holiday), disable signal generation
@@ -1839,6 +1878,10 @@
         const dir = signal.signalDirection;
         const isBuy = dir === 'BUY';
         const isSell = dir === 'SELL';
+
+        // Resolved terminal state (TP1/TP2 tercapai / SL ditembus / TTL expired) dari lock terkunci terakhir.
+        // Sinyal dengan outcome terminal TIDAK lagi aktif — sinyal baru harus diproduksi untuk entry berikutnya.
+        const resolvedOutcome = (!isLocked && SIGNAL_OUTCOMES[assetKey] && SIGNAL_OUTCOMES[assetKey].status && SIGNAL_OUTCOMES[assetKey].status !== 'OPEN') ? SIGNAL_OUTCOMES[assetKey] : null;
 
         // Remaining TTL Countdown calculation
         let expiryHtml = '';
@@ -1928,6 +1971,26 @@
               </div>
             </div>
           `;
+        } else if (resolvedOutcome) {
+          // Tampilkan status resolved (TP2/TP1 tercapai, SL hit, atau TTL expired) — lock lama tidak aktif lagi
+          const resTitle = resolvedOutcome.status === 'TP2_HIT'
+            ? '✅ TAKE PROFIT 2 (TP2) TERCAPAI — Sinyal SELESAI'
+            : resolvedOutcome.status === 'TP1_HIT'
+            ? '✅ TAKE PROFIT 1 (TP1) TERCAPAI — Sinyal SELESAI'
+            : resolvedOutcome.status === 'SL_HIT'
+            ? '🚫 STOP LOSS (SL) DITEMPUH — Sinyal DIBATALKAN'
+            : '⏳ MASSA BERLAKU (TTL) EXPIRED — Sinyal DIBATALKAN';
+          levelsHtml = `
+            <div class="matrix-box" style="text-align:center; padding:18px 12px; background:rgba(24,209,154,0.04); border-color:rgba(24,209,154,0.28);">
+              <div style="font-size:18px; margin-bottom:8px;">${resTitle}</div>
+              <div style="font-family:var(--font-mono); font-size:11.5px; color:#fff; line-height:1.9;">
+                Aksi: ${resolvedOutcome.direction}<br/>
+                Entry: ${resolvedOutcome.levels ? resolvedOutcome.levels.entry : '-'} · SL: ${resolvedOutcome.levels ? resolvedOutcome.levels.sl : '-'}<br/>
+                TP1: ${resolvedOutcome.levels ? resolvedOutcome.levels.tp1 : '-'} · TP2: ${resolvedOutcome.levels ? resolvedOutcome.levels.tp2 : '-'} · Outcome: ${resolvedOutcome.status}
+              </div>
+              <div style="margin-top:8px; font-size:11px; color:var(--muted);">Sinyal sebelumnya sudah resolved. Menunggu setup baru &amp; entry baru.</div>
+            </div>
+          `;
         } else {
           const waitTitle = isCrypto
             ? '⏳ Menunggu Setup Presisi 24/7 (Grafik Live Aktif)'
@@ -1964,6 +2027,15 @@
           } else {
             badgeText = `🔒 PRE-MARKET ${dir} (SENIN)`;
           }
+        } else if (resolvedOutcome) {
+          // Sinyal sudah resolved (TP1/TP2 tercapai / SL hit / TTL expired) -> tampilkan status resolved, bukan lagi locked
+          badgeText = resolvedOutcome.status === 'TP2_HIT'
+            ? `✅ TP2 TERCAPAI — ${dir} SELESAI`
+            : resolvedOutcome.status === 'TP1_HIT'
+            ? `✅ TP1 TERCAPAI — ${dir} SELESAI`
+            : resolvedOutcome.status === 'SL_HIT'
+            ? `🚫 SL HITTER — ${dir} DIBATALKAN`
+            : `⏳ SINYAL EXPIRED — ${dir}`;
         } else {
           badgeText = '⏸️ WAIT / NO TRADE';
         }
@@ -2575,12 +2647,11 @@
           );
         }
 
-        // Re-evaluate live 24/7 Crypto signal on first WS arrival or periodic 15s check when unlocked
+        // Re-evaluate live 24/7 Crypto signal on first WS arrival or periodic 15s check (termasuk saat lock aktif, untuk deteksi TP/SL tercapai)
         if (fromWs && (assetKey === 'BTC/USD' || assetKey === 'ETH/USD')) {
           const nowTs = Date.now();
           const lastEval = this.lastSignalEvalAt[assetKey] || 0;
-          const isUnlocked = !SIGNAL_CACHE[assetKey] || !SIGNAL_CACHE[assetKey].isLocked;
-          if (lastEval === 0 || (isUnlocked && nowTs - lastEval >= 15000)) {
+          if (lastEval === 0 || (nowTs - lastEval) >= 15000) {
             this.lastSignalEvalAt[assetKey] = nowTs;
             renderAllSignals();
           }

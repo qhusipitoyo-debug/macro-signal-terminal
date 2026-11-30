@@ -29,6 +29,9 @@ def print_macro(res):
             print(f"Entry: {lv.get('entry')}  SL: {lv.get('sl')}  TP1: {lv.get('tp1')}  TP2: {lv.get('tp2')}  RR: {lv.get('rrr')}")
             exp=s.get('expiry') or {}
             print(f"TTL: {exp.get('expiresAtFormatted')}")
+            oc=s.get('outcome') or {}
+            if oc.get('status'):
+                print(f"Outcome: {oc.get('status')}  HitLevel: {oc.get('hitLevel')}  Note: {oc.get('note')}")
         if s.get('filter'):
             print('Filter:', s['filter'])
 

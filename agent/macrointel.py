@@ -20,7 +20,8 @@ function toBars(rows){return rows.map(r=>({k:r.k,o:r.o,h:r.h,l:r.l,c:r.c}));}
 const out={};
 for (const a of input.assets){
   const sig=Engine.generateCalibratedSignal({assetKey:a.assetKey,currentPrice:a.last,changePct:a.changePct,intradayBars:toBars(a.h1.slice(-120)),htfBars:toBars(a.d1.slice(-120)),macroSurprise:null,riskRegime,anthropicCatalyst:null,capitalRotation:null,sentimentData,config:{...Engine.CONFIG},now});
-  out[a.assetKey]=sig?{asset:sig.assetKey,price:sig.currentPrice,changePct:sig.changePct,status:sig.signalStatus,direction:sig.signalDirection,locked:sig.isLocked,conviction:sig.convictionScore,composite:sig.compositeScore,htfScore:sig.htf.htfScore,htfTrend:sig.htf.trend,zone:sig.htf.zoneStatus,levels:sig.levels,expiry:sig.expiration,filter:sig.filterReason,breakdown:sig.compositeBreakdown,checklist:sig.confluenceChecklist}:null;
+  const sigOut = sig?{asset:sig.assetKey,price:sig.currentPrice,changePct:sig.changePct,status:sig.signalStatus,direction:sig.signalDirection,locked:sig.isLocked,conviction:sig.convictionScore,composite:sig.compositeScore,htfScore:sig.htf.htfScore,htfTrend:sig.htf.trend,zone:sig.htf.zoneStatus,levels:sig.levels,expiry:sig.expiration,outcome:sig.outcome,outcomeStatus:sig.outcomeStatus,outcomeHitLevel:sig.outcomeHitLevel,outcomeNote:sig.outcomeNote,filter:sig.filterReason,breakdown:sig.compositeBreakdown,checklist:sig.confluenceChecklist}:null;
+  out[a.assetKey]=sigOut;
 }
 console.log(JSON.stringify({fngScore:fng,riskRegime:{regime:riskRegime.regime,crypto:riskRegime.cryptoRegimeLabel,score:riskRegime.score,cryptoScore:riskRegime.cryptoLiveScore},signals:out}));
 '''

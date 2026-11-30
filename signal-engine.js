@@ -770,6 +770,60 @@
   /* ==========================================================================
      8. MASTER CALIBRATED SIGNAL ENGINE (LOCKED SIGNALS + TTL EXPIRY)
      ========================================================================== */
+
+  // Resolve terminal state of a locked signal against live price:
+  // OPEN -> (TP1_HIT | TP2_HIT | SL_HIT) and EXPIRED (TTL) are terminal resolutions.
+  // Once resolved, the stale lock must be released so a NEW signal & entry can be generated.
+  function evaluateLockedOutcome({ levels, direction, currentPrice, isExpired } = {}) {
+    const outcome = {
+      status: 'NO_TRADE',
+      hitLevel: null,
+      hitPrice: null,
+      direction: direction || null,
+      levels: null,
+      note: 'Sinyal belum terkunci / tidak valid.'
+    };
+    if (!levels || !direction) return outcome;
+
+    const entry = Number(levels.entry);
+    const sl = Number(levels.sl);
+    const tp1 = Number(levels.tp1);
+    const tp2 = Number(levels.tp2);
+    const hasLevels = [entry, sl, tp1, tp2].every(v => Number.isFinite(v));
+    if (!hasLevels) return outcome;
+
+    const base = {
+      status: 'OPEN',
+      hitLevel: null,
+      hitPrice: null,
+      direction,
+      levels: { entry, sl, tp1, tp2 },
+      note: 'Setup masih valid — menunggu eksekusi / tercapai target.'
+    };
+
+    if (isExpired) {
+      return { ...base, status: 'EXPIRED', hitLevel: null, hitPrice: null, note: 'Masa berlaku (TTL) kadaluarsa sebelum entry dieksekusi.' };
+    }
+
+    const px = Number(currentPrice);
+    let status = 'OPEN';
+    let hitLevel = null;
+    let hitPrice = null;
+    let note = base.note;
+
+    if (direction === 'BUY') {
+      if (px <= sl) { status = 'SL_HIT'; hitLevel = 'SL'; hitPrice = px; note = 'Stop Loss (SL) ditembus — sinyal dibatalkan.'; }
+      else if (px >= tp2) { status = 'TP2_HIT'; hitLevel = 'TP2'; hitPrice = px; note = `Take Profit 2 (TP2 @ ${tp2}) tercapai — full runner selesai.`; }
+      else if (px >= tp1) { status = 'TP1_HIT'; hitLevel = 'TP1'; hitPrice = px; note = `Take Profit 1 (TP1 @ ${tp1}) tercapai — 50% posisi ditutup + SL ke Breakeven.`; }
+    } else if (direction === 'SELL') {
+      if (px >= sl) { status = 'SL_HIT'; hitLevel = 'SL'; hitPrice = px; note = 'Stop Loss (SL) ditembus — sinyal dibatalkan.'; }
+      else if (px <= tp2) { status = 'TP2_HIT'; hitLevel = 'TP2'; hitPrice = px; note = `Take Profit 2 (TP2 @ ${tp2}) tercapai — full runner selesai.`; }
+      else if (px <= tp1) { status = 'TP1_HIT'; hitLevel = 'TP1'; hitPrice = px; note = `Take Profit 1 (TP1 @ ${tp1}) tercapai — 50% posisi ditutup + SL ke Breakeven.`; }
+    }
+
+    return { status, hitLevel, hitPrice, direction, levels: { entry, sl, tp1, tp2 }, note };
+  }
+
   function generateCalibratedSignal({
     assetKey,
     currentPrice,
@@ -1027,6 +1081,25 @@
       };
     }
 
+    // 9b. OUTCOME RESOLUTION (OPEN / TP1_HIT / TP2_HIT / SL_HIT / EXPIRED) — wujudkan
+    // sinyal baru setelah lock lama sudah tercapai TP1/TP2, SL ditembus, atau TTL terlewat.
+    let outcome = {
+      status: 'NO_TRADE',
+      hitLevel: null,
+      hitPrice: null,
+      direction: signalDirection || null,
+      levels: null,
+      note: 'Sinyal belum terkunci / tidak valid.'
+    };
+    if (isSignalLocked && signalDirection && levels) {
+      outcome = evaluateLockedOutcome({
+        levels,
+        direction: signalDirection,
+        currentPrice: px,
+        isExpired: expiration ? expiration.isExpired : false
+      });
+    }
+
     // 10. Confluence Checklist for Transparency & Verification
     const confluenceChecklist = [
       {
@@ -1112,7 +1185,11 @@
       newsImpact,
       capitalRotation: rotationInfo,
       confluenceChecklist,
-      executionRule: 'Aturan Ketat: Sinyal hanya terkunci jika Skor HTF & Skor Komposit searah dan keduanya melewati ±0.20.'
+      executionRule: 'Aturan Ketat: Sinyal hanya terkunci jika Skor HTF & Skor Komposit searah dan keduanya melewati ±0.20.',
+      outcome,
+      outcomeStatus: outcome ? outcome.status : 'NO_TRADE',
+      outcomeHitLevel: outcome ? outcome.hitLevel : null,
+      outcomeNote: outcome ? outcome.note : null
     };
   }
 
@@ -1223,6 +1300,7 @@
     detectPriceSpike,
     detectFakeout,
     getNewsImpactForAsset,
+    evaluateLockedOutcome,
     generateCalibratedSignal
   };
 });

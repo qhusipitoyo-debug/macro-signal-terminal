@@ -31,7 +31,7 @@
      1. ENGINE CALIBRATION PARAMETERS
      ========================================================================== */
   const DEFAULT_CONFIG = {
-    minConviction: 75,          // Ambang minimal sinyal valid & kuat (75 / 100)
+    minConviction: 80,          // Ambang minimal sinyal valid & kuat (75 / 100) — dinaikkan dari 75 ke 80 per perbaikan win rate OOS (35%)
     cryptoMinConviction: 55,    // Ambang adaptif kripto 24/7 (tetap butuh konfluensi non-HTF)
     minImpact: 2,               // Minimal event impact (Medium / High)
     waitMin: 15,                // Delay konfirmasi 15m pasca-rilis untuk cegah false spike
@@ -42,6 +42,7 @@
     tp1R: 1.5,                  // Target TP1: 1.5R (tutup 50% lot + SL ke Breakeven)
     tp2R: 3.0,                  // Target TP2: 3.0R (full runner swing target)
     defaultTtlMin: 180,         // Masa berlaku sinyal (TTL) default: 3 jam (180 menit)
+    alignThreshold: 0.25,       // Ambang konvergensi HTF + Komposit (naik dari ±0.20 ke ±0.25 untuk selektivitas entry lebih tinggi)
     anthropicWeight: 0.05,      // Bobot katalis sentimen IPO Anthropic (dikecilkan dari 20% -> 5% per validasi: event tunggal belum terverifikasi)
     anthropicMaxWeight: 0.05,   // Cap maksimal bobot IPO katalis (peringatan: katalis tunggal, bukan faktor berulang)
     macroWeight: 0.25,          // Bobot faktor makro/mikro
@@ -951,7 +952,7 @@
     const compositeScore = Math.max(-1.0, Math.min(1.0, Math.round(compositeRaw * 100) / 100));
 
     // Explicit Alignment Thresholds
-    const ALIGN_THRESHOLD = 0.20;
+    const ALIGN_THRESHOLD = Number(config && config.alignThreshold) > 0 ? Number(config.alignThreshold) : 0.20;
     const htfSign = htf.htfSign; // +1, 0, -1
     const compositeSign = compositeScore >= ALIGN_THRESHOLD ? 1 : compositeScore <= -ALIGN_THRESHOLD ? -1 : 0;
     const isAligned = htfSign !== 0 && compositeSign !== 0 && htfSign === compositeSign;

@@ -13041,6 +13041,15 @@
     "Actual": ""
   },
   {
+    "Date": "2026-11-29T06:15:00-05:00",
+    "Event": "Spanish Parliamentary Election",
+    "Country": "EUR",
+    "Importance": 2,
+    "Forecast": "",
+    "Previous": "",
+    "Actual": ""
+  },
+  {
     "Date": "2026-11-29T18:50:00-05:00",
     "Event": "Prelim Industrial Production m/m",
     "Country": "JPY",
@@ -13270,7 +13279,7 @@
     "Event": "Capital Spending q/y",
     "Country": "JPY",
     "Importance": 1,
-    "Forecast": "4.3%",
+    "Forecast": "4.2%",
     "Previous": "1.6%",
     "Actual": ""
   },
@@ -13279,7 +13288,7 @@
     "Event": "BRC Shop Price Index y/y",
     "Country": "GBP",
     "Importance": 1,
-    "Forecast": "2.4%",
+    "Forecast": "2.3%",
     "Previous": "2.1%",
     "Actual": ""
   },
@@ -13288,7 +13297,7 @@
     "Event": "Building Approvals m/m",
     "Country": "AUD",
     "Importance": 1,
-    "Forecast": "-3.7%",
+    "Forecast": "-3.8%",
     "Previous": "5.1%",
     "Actual": ""
   },
@@ -13297,7 +13306,7 @@
     "Event": "Current Account",
     "Country": "AUD",
     "Importance": 1,
-    "Forecast": "-25.2B",
+    "Forecast": "-25.5B",
     "Previous": "-27.2B",
     "Actual": ""
   },
@@ -13315,7 +13324,7 @@
     "Event": "RatingDog Manufacturing PMI",
     "Country": "CNY",
     "Importance": 1,
-    "Forecast": "51.5",
+    "Forecast": "51.4",
     "Previous": "52.0",
     "Actual": ""
   },
@@ -13342,7 +13351,7 @@
     "Event": "Retail Sales y/y",
     "Country": "CHF",
     "Importance": 1,
-    "Forecast": "1.3%",
+    "Forecast": "1.8%",
     "Previous": "1.6%",
     "Actual": ""
   },
@@ -13369,7 +13378,7 @@
     "Event": "Manufacturing PMI",
     "Country": "CHF",
     "Importance": 1,
-    "Forecast": "56.4",
+    "Forecast": "56.2",
     "Previous": "56.7",
     "Actual": ""
   },
@@ -13378,7 +13387,7 @@
     "Event": "Italian Manufacturing PMI",
     "Country": "EUR",
     "Importance": 1,
-    "Forecast": "49.9",
+    "Forecast": "50.0",
     "Previous": "49.4",
     "Actual": ""
   },
@@ -13387,7 +13396,7 @@
     "Event": "French Final Manufacturing PMI",
     "Country": "EUR",
     "Importance": 1,
-    "Forecast": "48.0",
+    "Forecast": "47.9",
     "Previous": "47.9",
     "Actual": ""
   },
@@ -13477,7 +13486,7 @@
     "Event": "ISM Manufacturing PMI",
     "Country": "USD",
     "Importance": 2,
-    "Forecast": "55.2",
+    "Forecast": "55.0",
     "Previous": "55.5",
     "Actual": ""
   },
@@ -13486,7 +13495,7 @@
     "Event": "JOLTS Job Openings",
     "Country": "USD",
     "Importance": 2,
-    "Forecast": "7.49M",
+    "Forecast": "7.44M",
     "Previous": "7.52M",
     "Actual": ""
   },
@@ -13495,7 +13504,7 @@
     "Event": "Construction Spending m/m",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "0.8%",
+    "Forecast": "0.7%",
     "Previous": "-1.9%",
     "Actual": ""
   },
@@ -13513,7 +13522,7 @@
     "Event": "ISM Manufacturing Prices",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "71.1",
+    "Forecast": "71.4",
     "Previous": "75.2",
     "Actual": ""
   },
@@ -13531,7 +13540,7 @@
     "Event": "Omdia Total Vehicle Sales",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "15.7M",
+    "Forecast": "15.8M",
     "Previous": "15.5M",
     "Actual": ""
   },
@@ -13567,7 +13576,7 @@
     "Event": "Overseas Trade Index q/q",
     "Country": "NZD",
     "Importance": 1,
-    "Forecast": "3.5%",
+    "Forecast": "3.1%",
     "Previous": "-9.0%",
     "Actual": ""
   },
@@ -13594,7 +13603,7 @@
     "Event": "Consumer Confidence",
     "Country": "JPY",
     "Importance": 1,
-    "Forecast": "34.7",
+    "Forecast": "34.6",
     "Previous": "35.0",
     "Actual": ""
   },
@@ -13603,7 +13612,7 @@
     "Event": "CPI m/m",
     "Country": "CHF",
     "Importance": 3,
-    "Forecast": "-0.3%",
+    "Forecast": "-0.2%",
     "Previous": "0.2%",
     "Actual": ""
   },
@@ -13621,7 +13630,7 @@
     "Event": "Spanish Unemployment Change",
     "Country": "EUR",
     "Importance": 1,
-    "Forecast": "-4.8K",
+    "Forecast": "14.2K",
     "Previous": "43.1K",
     "Actual": ""
   },
@@ -13693,7 +13702,7 @@
     "Event": "Goods Trade Balance",
     "Country": "AUD",
     "Importance": 1,
-    "Forecast": "1.52B",
+    "Forecast": "1.55B",
     "Previous": "2.83B",
     "Actual": ""
   },
@@ -13702,7 +13711,7 @@
     "Event": "RatingDog Services PMI",
     "Country": "CNY",
     "Importance": 1,
-    "Forecast": "50.5",
+    "Forecast": "50.7",
     "Previous": "50.8",
     "Actual": ""
   },
@@ -13720,7 +13729,7 @@
     "Event": "Spanish Services PMI",
     "Country": "EUR",
     "Importance": 1,
-    "Forecast": "56.0",
+    "Forecast": "56.1",
     "Previous": "57.2",
     "Actual": ""
   },
@@ -13729,7 +13738,7 @@
     "Event": "Italian Services PMI",
     "Country": "EUR",
     "Importance": 1,
-    "Forecast": "51.6",
+    "Forecast": "51.8",
     "Previous": "52.0",
     "Actual": ""
   },
@@ -13783,7 +13792,7 @@
     "Event": "PPI m/m",
     "Country": "EUR",
     "Importance": 1,
-    "Forecast": "1.4%",
+    "Forecast": "1.5%",
     "Previous": "2.5%",
     "Actual": ""
   },
@@ -13810,7 +13819,7 @@
     "Event": "Labor Productivity q/q",
     "Country": "CAD",
     "Importance": 1,
-    "Forecast": "1.1%",
+    "Forecast": "-0.3%",
     "Previous": "1.0%",
     "Actual": ""
   },
@@ -13819,7 +13828,7 @@
     "Event": "Unemployment Claims",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "188K",
+    "Forecast": "190K",
     "Previous": "189K",
     "Actual": ""
   },
@@ -13828,7 +13837,7 @@
     "Event": "Final Services PMI",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "54.7",
+    "Forecast": "54.8",
     "Previous": "54.7",
     "Actual": ""
   },
@@ -13864,7 +13873,7 @@
     "Event": "French Industrial Production m/m",
     "Country": "EUR",
     "Importance": 1,
-    "Forecast": "0.3%",
+    "Forecast": "0.2%",
     "Previous": "-0.5%",
     "Actual": ""
   },
@@ -13873,7 +13882,7 @@
     "Event": "Construction PMI",
     "Country": "GBP",
     "Importance": 1,
-    "Forecast": "44.3",
+    "Forecast": "44.2",
     "Previous": "43.6",
     "Actual": ""
   },
@@ -13891,7 +13900,7 @@
     "Event": "Retail Sales m/m",
     "Country": "EUR",
     "Importance": 1,
-    "Forecast": "0.4%",
+    "Forecast": "0.3%",
     "Previous": "-0.7%",
     "Actual": ""
   },
@@ -13918,7 +13927,7 @@
     "Event": "Employment Change",
     "Country": "CAD",
     "Importance": 3,
-    "Forecast": "20.3K",
+    "Forecast": "19.2K",
     "Previous": "-4.7K",
     "Actual": ""
   },
@@ -13945,7 +13954,7 @@
     "Event": "Non-Farm Employment Change",
     "Country": "USD",
     "Importance": 3,
-    "Forecast": "92K",
+    "Forecast": "94K",
     "Previous": "165K",
     "Actual": ""
   },
@@ -13956,6 +13965,15 @@
     "Importance": 3,
     "Forecast": "4.1%",
     "Previous": "4.1%",
+    "Actual": ""
+  },
+  {
+    "Date": "2026-12-04T09:30:00-05:00",
+    "Event": "German Buba President Nagel Speaks",
+    "Country": "EUR",
+    "Importance": 1,
+    "Forecast": "",
+    "Previous": "",
     "Actual": ""
   },
   {
@@ -13972,7 +13990,7 @@
     "Event": "Prelim UoM Consumer Sentiment",
     "Country": "USD",
     "Importance": 2,
-    "Forecast": "53.1",
+    "Forecast": "53.4",
     "Previous": "51.0",
     "Actual": ""
   },
@@ -13983,15 +14001,6 @@
     "Importance": 2,
     "Forecast": "",
     "Previous": "4.3%",
-    "Actual": ""
-  },
-  {
-    "Date": "2026-12-04T10:30:00-05:00",
-    "Event": "German Buba President Nagel Speaks",
-    "Country": "EUR",
-    "Importance": 1,
-    "Forecast": "",
-    "Previous": "",
     "Actual": ""
   }
 ]

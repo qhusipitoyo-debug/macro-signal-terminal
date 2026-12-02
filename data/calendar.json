@@ -13464,6 +13464,15 @@
     "Actual": ""
   },
   {
+    "Date": "2026-12-01T09:13:00-05:00",
+    "Event": "GDT Price Index",
+    "Country": "NZD",
+    "Importance": 1,
+    "Forecast": "",
+    "Previous": "0.0%",
+    "Actual": ""
+  },
+  {
     "Date": "2026-12-01T09:30:00-05:00",
     "Event": "Manufacturing PMI",
     "Country": "CAD",
@@ -13527,7 +13536,7 @@
     "Actual": ""
   },
   {
-    "Date": "2026-12-01T10:10:00-05:00",
+    "Date": "2026-12-01T10:02:00-05:00",
     "Event": "RCM/TIPP Economic Optimism",
     "Country": "USD",
     "Importance": 1,
@@ -13542,15 +13551,6 @@
     "Importance": 1,
     "Forecast": "15.8M",
     "Previous": "15.5M",
-    "Actual": ""
-  },
-  {
-    "Date": "2026-12-01T10:50:00-05:00",
-    "Event": "GDT Price Index",
-    "Country": "NZD",
-    "Importance": 1,
-    "Forecast": "",
-    "Previous": "0.0%",
     "Actual": ""
   },
   {
@@ -13684,7 +13684,7 @@
     "Event": "Crude Oil Inventories",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "",
+    "Forecast": "1.0M",
     "Previous": "1.1M",
     "Actual": ""
   },
@@ -13828,7 +13828,7 @@
     "Event": "Unemployment Claims",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "190K",
+    "Forecast": "192K",
     "Previous": "189K",
     "Actual": ""
   },
@@ -13837,7 +13837,7 @@
     "Event": "Final Services PMI",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "54.8",
+    "Forecast": "54.7",
     "Previous": "54.7",
     "Actual": ""
   },
@@ -13864,7 +13864,7 @@
     "Event": "Natural Gas Storage",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "",
+    "Forecast": "-21B",
     "Previous": "-24B",
     "Actual": ""
   },
@@ -13954,7 +13954,7 @@
     "Event": "Non-Farm Employment Change",
     "Country": "USD",
     "Importance": 3,
-    "Forecast": "94K",
+    "Forecast": "92K",
     "Previous": "165K",
     "Actual": ""
   },

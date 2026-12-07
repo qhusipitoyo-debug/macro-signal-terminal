@@ -13171,7 +13171,7 @@
     "Event": "Consumer Credit m/m",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "14.2B",
+    "Forecast": "12.6B",
     "Previous": "27.8B",
     "Actual": ""
   },
@@ -13198,7 +13198,7 @@
     "Event": "Household Spending y/y",
     "Country": "JPY",
     "Importance": 1,
-    "Forecast": "-2.3%",
+    "Forecast": "-2.1%",
     "Previous": "-6.8%",
     "Actual": ""
   },
@@ -13216,7 +13216,7 @@
     "Event": "Current Account",
     "Country": "JPY",
     "Importance": 1,
-    "Forecast": "2.31T",
+    "Forecast": "2.32T",
     "Previous": "1.82T",
     "Actual": ""
   },
@@ -13261,7 +13261,7 @@
     "Event": "Trade Balance",
     "Country": "CNY",
     "Importance": 1,
-    "Forecast": "745B",
+    "Forecast": "810B",
     "Previous": "713B",
     "Actual": ""
   },
@@ -13270,7 +13270,7 @@
     "Event": "USD-Denominated Trade Balance",
     "Country": "CNY",
     "Importance": 1,
-    "Forecast": "118.5B",
+    "Forecast": "120.4B",
     "Previous": "105.3B",
     "Actual": ""
   },
@@ -13315,7 +13315,7 @@
     "Event": "Economy Watchers Sentiment",
     "Country": "JPY",
     "Importance": 1,
-    "Forecast": "45.8",
+    "Forecast": "45.7",
     "Previous": "46.1",
     "Actual": ""
   },
@@ -13342,7 +13342,7 @@
     "Event": "French Trade Balance",
     "Country": "EUR",
     "Importance": 1,
-    "Forecast": "-6.9B",
+    "Forecast": "-6.4B",
     "Previous": "-7.3B",
     "Actual": ""
   },
@@ -13360,7 +13360,7 @@
     "Event": "NFIB Small Business Index",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "98.3",
+    "Forecast": "98.0",
     "Previous": "97.8",
     "Actual": ""
   },
@@ -13396,7 +13396,7 @@
     "Event": "Revised Nonfarm Productivity q/q",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "4.3%",
+    "Forecast": "4.5%",
     "Previous": "3.6%",
     "Actual": ""
   },
@@ -13414,7 +13414,7 @@
     "Event": "Trade Balance",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "-119.4B",
+    "Forecast": "-119.3B",
     "Previous": "-105.0B",
     "Actual": ""
   },
@@ -13527,6 +13527,15 @@
     "Actual": ""
   },
   {
+    "Date": "2026-12-09T05:00:00-05:00",
+    "Event": "MPC Member Breeden Speaks",
+    "Country": "GBP",
+    "Importance": 1,
+    "Forecast": "",
+    "Previous": "",
+    "Actual": ""
+  },
+  {
     "Date": "2026-12-09T09:45:00-05:00",
     "Event": "BOC Rate Statement",
     "Country": "CAD",
@@ -13549,7 +13558,7 @@
     "Event": "Existing Home Sales",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "3.67B",
+    "Forecast": "3.65B",
     "Previous": "3.75M",
     "Actual": ""
   },
@@ -13558,7 +13567,7 @@
     "Event": "Final Wholesale Inventories m/m",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "0.9%",
+    "Forecast": "0.8%",
     "Previous": "0.9%",
     "Actual": ""
   },
@@ -13648,7 +13657,7 @@
     "Event": "PPI y/y",
     "Country": "JPY",
     "Importance": 1,
-    "Forecast": "7.2%",
+    "Forecast": "7.1%",
     "Previous": "7.1%",
     "Actual": ""
   },
@@ -13657,7 +13666,7 @@
     "Event": "RICS House Price Balance",
     "Country": "GBP",
     "Importance": 1,
-    "Forecast": "-38%",
+    "Forecast": "-37%",
     "Previous": "-36%",
     "Actual": ""
   },
@@ -13765,7 +13774,7 @@
     "Event": "Unemployment Claims",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "193K",
+    "Forecast": "192K",
     "Previous": "181K",
     "Actual": ""
   },
@@ -13792,7 +13801,7 @@
     "Event": "Federal Budget Balance",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "",
+    "Forecast": "-264.7B",
     "Previous": "-404.1B",
     "Actual": ""
   },
@@ -13803,6 +13812,15 @@
     "Importance": 1,
     "Forecast": "",
     "Previous": "54.9",
+    "Actual": ""
+  },
+  {
+    "Date": "2026-12-10T19:03:00-05:00",
+    "Event": "Mid-Year Economic and Fiscal Outlook",
+    "Country": "AUD",
+    "Importance": 1,
+    "Forecast": "",
+    "Previous": "",
     "Actual": ""
   },
   {
@@ -13819,7 +13837,7 @@
     "Event": "Construction Output m/m",
     "Country": "GBP",
     "Importance": 1,
-    "Forecast": "-0.4%",
+    "Forecast": "-0.3%",
     "Previous": "0.8%",
     "Actual": ""
   },
@@ -13846,7 +13864,7 @@
     "Event": "Industrial Production m/m",
     "Country": "GBP",
     "Importance": 1,
-    "Forecast": "0.0%",
+    "Forecast": "-0.1%",
     "Previous": "0.3%",
     "Actual": ""
   },
@@ -13855,7 +13873,7 @@
     "Event": "Manufacturing Production m/m",
     "Country": "GBP",
     "Importance": 1,
-    "Forecast": "0.1%",
+    "Forecast": "0.0%",
     "Previous": "0.7%",
     "Actual": ""
   },
@@ -13873,7 +13891,7 @@
     "Event": "Italian Industrial Production m/m",
     "Country": "EUR",
     "Importance": 1,
-    "Forecast": "-0.3%",
+    "Forecast": "-0.2%",
     "Previous": "1.2%",
     "Actual": ""
   },
@@ -13898,15 +13916,6 @@
   {
     "Date": "2026-12-11T05:15:00-05:00",
     "Event": "ECOFIN Meetings",
-    "Country": "EUR",
-    "Importance": 1,
-    "Forecast": "",
-    "Previous": "",
-    "Actual": ""
-  },
-  {
-    "Date": "2026-12-11T05:33:00-05:00",
-    "Event": "Italian 10-y Bond Auction",
     "Country": "EUR",
     "Importance": 1,
     "Forecast": "",

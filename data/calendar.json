@@ -13347,7 +13347,7 @@
     "Actual": ""
   },
   {
-    "Date": "2026-12-08T05:33:00-05:00",
+    "Date": "2026-12-08T05:02:00-05:00",
     "Event": "10-y Bond Auction",
     "Country": "GBP",
     "Importance": 1,
@@ -13365,21 +13365,21 @@
     "Actual": ""
   },
   {
-    "Date": "2026-12-08T08:15:00-05:00",
-    "Event": "ADP Weekly Employment Change",
-    "Country": "USD",
-    "Importance": 1,
-    "Forecast": "",
-    "Previous": "",
-    "Actual": ""
-  },
-  {
-    "Date": "2026-12-08T08:16:00-05:00",
+    "Date": "2026-12-08T08:14:00-05:00",
     "Event": "ADP Weekly Employment Change",
     "Country": "USD",
     "Importance": 1,
     "Forecast": "",
     "Previous": "21.0K",
+    "Actual": ""
+  },
+  {
+    "Date": "2026-12-08T08:15:00-05:00",
+    "Event": "ADP Weekly Employment Change",
+    "Country": "USD",
+    "Importance": 1,
+    "Forecast": "",
+    "Previous": "16.5K",
     "Actual": ""
   },
   {
@@ -13416,6 +13416,15 @@
     "Importance": 1,
     "Forecast": "-119.3B",
     "Previous": "-105.0B",
+    "Actual": ""
+  },
+  {
+    "Date": "2026-12-08T09:30:00-05:00",
+    "Event": "Treasury Sec Bessent Speaks",
+    "Country": "USD",
+    "Importance": 2,
+    "Forecast": "",
+    "Previous": "",
     "Actual": ""
   },
   {
@@ -13585,7 +13594,7 @@
     "Event": "Crude Oil Inventories",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "",
+    "Forecast": "1.5M",
     "Previous": "3.3M",
     "Actual": ""
   },
@@ -13783,7 +13792,7 @@
     "Event": "Natural Gas Storage",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "",
+    "Forecast": "-27B",
     "Previous": "-24B",
     "Actual": ""
   },

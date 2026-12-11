@@ -13887,24 +13887,6 @@
     "Actual": ""
   },
   {
-    "Date": "2026-12-11T04:03:00-05:00",
-    "Event": "M2 Money Supply y/y",
-    "Country": "CNY",
-    "Importance": 1,
-    "Forecast": "7.1%",
-    "Previous": "7.1%",
-    "Actual": ""
-  },
-  {
-    "Date": "2026-12-11T04:03:00-05:00",
-    "Event": "New Loans",
-    "Country": "CNY",
-    "Importance": 1,
-    "Forecast": "220B",
-    "Previous": "-100B",
-    "Actual": ""
-  },
-  {
     "Date": "2026-12-11T04:30:00-05:00",
     "Event": "Consumer Inflation Expectations",
     "Country": "GBP",

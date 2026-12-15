@@ -13401,21 +13401,21 @@
     "Actual": ""
   },
   {
+    "Date": "2026-12-15T09:13:00-05:00",
+    "Event": "GDT Price Index",
+    "Country": "NZD",
+    "Importance": 1,
+    "Forecast": "",
+    "Previous": "-3.6%",
+    "Actual": ""
+  },
+  {
     "Date": "2026-12-15T10:00:00-05:00",
     "Event": "FOMC Member Bowman Speaks",
     "Country": "USD",
     "Importance": 1,
     "Forecast": "",
     "Previous": "",
-    "Actual": ""
-  },
-  {
-    "Date": "2026-12-15T10:50:00-05:00",
-    "Event": "GDT Price Index",
-    "Country": "NZD",
-    "Importance": 1,
-    "Forecast": "",
-    "Previous": "-3.6%",
     "Actual": ""
   },
   {
@@ -13783,7 +13783,7 @@
     "Event": "Crude Oil Inventories",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "",
+    "Forecast": "2.1M",
     "Previous": "2.4M",
     "Actual": ""
   },

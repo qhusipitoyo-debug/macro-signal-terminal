@@ -8,16 +8,16 @@
   "rule": [
     {
       "symbol": "BTC-USD",
-      "timestamp": "2026-12-22T02:33:37.880924Z",
-      "price": 45479.09,
-      "change_pct_24h": -2.0,
+      "timestamp": "2026-12-22T09:50:38.360228Z",
+      "price": 45344.33,
+      "change_pct_24h": 0.8,
       "bias": "SELL",
       "confidence": 90,
       "composite": -0.906,
-      "entry": 46629.13,
-      "sl": 50769.28,
-      "tp1": 40418.9,
-      "tp2": 34208.68,
+      "entry": 46478.76,
+      "sl": 50562.71,
+      "tp1": 40352.84,
+      "tp2": 34226.91,
       "rrr": "1:3.0",
       "sentiment": {
         "score": 12,
@@ -28,34 +28,36 @@
       "features": {
         "htf": "BEARISH",
         "htf_score": -1,
-        "rsi14": 43.89,
-        "macd_hist": 710.083358,
-        "momentum_20d_pct": -22.74,
-        "atr14": 2300.0845
+        "rsi14": 44.08,
+        "macd_hist": 692.673631,
+        "momentum_20d_pct": -14.06,
+        "atr14": 2268.8624
       },
       "reasoning": [
-        "HTF BEARISH (score -1.00, MA20=47192.88, MA50=58941.39)",
+        "HTF BEARISH (score -1.00, MA20=46491.96, MA50=58304.84)",
         "Sentimen Extreme Fear (12/100)",
-        "RSI14=43.9, MACD hist=710.0834, momentum 20D=-22.74%",
+        "RSI14=44.1, MACD hist=692.6736, momentum 20D=-14.06%",
         "Composite=-0.91 => SELL"
       ],
       "invalid_if": "Tutup/invalid jika harga menembus SL atau HTF berbalik arah.",
       "llm_commentary": null,
-      "risk_ok": true,
-      "risk_issues": []
+      "risk_ok": false,
+      "risk_issues": [
+        "RR 1.50 < 1.5"
+      ]
     },
     {
       "symbol": "ETH-USD",
-      "timestamp": "2026-12-22T02:33:37.882739Z",
-      "price": 1500.62,
-      "change_pct_24h": -2.57,
+      "timestamp": "2026-12-22T09:50:38.362280Z",
+      "price": 1463.75,
+      "change_pct_24h": -1.48,
       "bias": "SELL",
       "confidence": 79,
-      "composite": -0.657,
-      "entry": 1542.13,
-      "sl": 1691.58,
-      "tp1": 1317.96,
-      "tp2": 1093.78,
+      "composite": -0.664,
+      "entry": 1506.08,
+      "sl": 1658.48,
+      "tp1": 1277.48,
+      "tp2": 1048.88,
       "rrr": "1:3.0",
       "sentiment": {
         "score": 12,
@@ -66,15 +68,15 @@
       "features": {
         "htf": "BEARISH",
         "htf_score": -0.5,
-        "rsi14": 55.27,
-        "macd_hist": 31.308106,
-        "momentum_20d_pct": -8.78,
-        "atr14": 83.0283
+        "rsi14": 53.02,
+        "macd_hist": 26.739214,
+        "momentum_20d_pct": -9.14,
+        "atr14": 84.6668
       },
       "reasoning": [
-        "HTF BEARISH (score -0.50, MA20=1465.40, MA50=1722.23)",
+        "HTF BEARISH (score -0.50, MA20=1455.59, MA50=1706.23)",
         "Sentimen Extreme Fear (12/100)",
-        "RSI14=55.3, MACD hist=31.3081, momentum 20D=-8.78%",
+        "RSI14=53.0, MACD hist=26.7392, momentum 20D=-9.14%",
         "Composite=-0.66 => SELL"
       ],
       "invalid_if": "Tutup/invalid jika harga menembus SL atau HTF berbalik arah.",
@@ -88,117 +90,24 @@
   "macrointel": {
     "fngScore": 12,
     "riskRegime": {
-      "regime": "RISK-OFF",
+      "regime": "NEUTRAL / ROTATION",
       "crypto": "RISK-OFF (CRYPTO)",
-      "score": -0.62,
-      "cryptoScore": -0.62
+      "score": -0.23,
+      "cryptoScore": -0.23
     },
     "signals": {
       "BTC/USD": {
         "asset": "BTC/USD",
-        "price": 45479.08984375,
-        "changePct": -1.9980858618083135,
-        "status": "LOCKED_SELL",
-        "direction": "SELL",
-        "locked": true,
-        "conviction": 95,
-        "composite": -0.63,
-        "htfScore": -0.52,
-        "htfTrend": "BEARISH",
-        "zone": "DI ATAS ZONA DEMAND (+0.6%, Menuju Zona)",
-        "levels": {
-          "entry": 45705.61,
-          "sl": 46304.26,
-          "tp1": 44807.63,
-          "tp2": 43909.66,
-          "riskPips": 599,
-          "rewardPips": 1796,
-          "rrr": "1:3.0",
-          "orderType": "LIMIT SELL (PULLBACK OTE)"
-        },
-        "expiry": {
-          "createdAt": 1797906817986,
-          "expiresAt": 1797921217986,
-          "ttlMinutes": 240,
-          "expiresAtFormatted": "2026-12-22 06:33:37 UTC",
-          "isExpired": false
-        },
-        "outcome": {
-          "status": "OPEN",
-          "hitLevel": null,
-          "hitPrice": null,
-          "direction": "SELL",
-          "levels": {
-            "entry": 45705.61,
-            "sl": 46304.26,
-            "tp1": 44807.63,
-            "tp2": 43909.66
-          },
-          "note": "Setup masih valid \u2014 menunggu eksekusi / tercapai target."
-        },
-        "outcomeStatus": "OPEN",
-        "outcomeHitLevel": null,
-        "outcomeNote": "Setup masih valid \u2014 menunggu eksekusi / tercapai target.",
-        "filter": null,
-        "breakdown": {
-          "htf": -0.52,
-          "macro": -0.57,
-          "risk": -0.62,
-          "ipo": 0,
-          "momentum": -1,
-          "weekendCryptoMode": true
-        },
-        "checklist": [
-          {
-            "factor": "Skor HTF (D1 50% / H4 30% / H1 20%)",
-            "status": "-0.52 BEARISH",
-            "passed": true,
-            "note": "D1: -0.69 | H4: -0.52 | H1: -0.08 \u00b7 DI ATAS ZONA DEMAND (+0.6%, Menuju Zona)"
-          },
-          {
-            "factor": "Filter Jebakan (Anti-Fakeout)",
-            "status": "TERPROTEKSI",
-            "passed": true,
-            "note": "Aman: Tidak ada indikasi fakeout."
-          },
-          {
-            "factor": "Filter Lonjakan (Anti-Spike)",
-            "status": "AMAN (Z: 1.57x)",
-            "passed": true,
-            "note": "Harga bergerak dalam rentang rata-rata ATR."
-          },
-          {
-            "factor": "Faktor Makro / Yield / ETF / News",
-            "status": "-0.57 (BEAR)",
-            "passed": true,
-            "note": "Skor Makro: -0.57 \u00b7 News general impact +0.00"
-          },
-          {
-            "factor": "Rezim Kripto Live 24/7",
-            "status": "RISK-OFF (CRYPTO) (-0.62)",
-            "passed": true,
-            "note": "Akhir pekan: memakai data live kripto & Fear/Greed (12/100), bukan penutupan Jumat saham."
-          },
-          {
-            "factor": "Katalis IPO Anthropic (Beta Dinamis)",
-            "status": "DECOUPLED (\u03b2=0.00)",
-            "passed": false,
-            "note": "DECOUPLED dari Nasdaq (Corr 14D: n/a). Beta AI diturunkan ke 0.00 agar tidak menggelembungkan sentimen."
-          }
-        ]
-      },
-      "ETH/USD": {
-        "asset": "ETH/USD",
-        "price": 1500.6199951171875,
-        "changePct": -2.5671060484411075,
+        "price": 45344.328125,
+        "changePct": 0.8002962143232893,
         "status": "WAIT_NO_TRADE",
         "direction": "WAIT / NO TRADE",
         "locked": false,
-        "conviction": 53,
-        "composite": -0.39,
-        "htfScore": 0.08,
-        "htfTrend": "NEUTRAL (AKUMULASI)",
-        "zone": "DI ATAS ZONA DEMAND (+11.6%, Menuju Zona)",
+        "conviction": 46,
+        "composite": -0.24,
+        "htfScore": -0.27,
+        "htfTrend": "BEARISH",
+        "zone": "DI ATAS ZONA DEMAND (+0.8%)",
         "levels": null,
         "expiry": null,
         "outcome": {
@@ -212,21 +121,21 @@
         "outcomeStatus": "NO_TRADE",
         "outcomeHitLevel": null,
         "outcomeNote": "Sinyal belum terkunci / tidak valid.",
-        "filter": "WAIT / NO TRADE: Struktur HTF netral / fase akumulasi (Skor HTF: +0.08, batas \u00b10.20).",
+        "filter": "WAIT / NO TRADE: Skor Komposit Multi-Faktor masih netral (-0.24, batas \u00b10.20). Faktor saling tarik-menarik.",
         "breakdown": {
-          "htf": 0.08,
+          "htf": -0.27,
           "macro": -0.57,
-          "risk": -0.62,
-          "ipo": 0,
-          "momentum": -1,
+          "risk": -0.23,
+          "ipo": 0.44,
+          "momentum": 0.53,
           "weekendCryptoMode": true
         },
         "checklist": [
           {
             "factor": "Skor HTF (D1 50% / H4 30% / H1 20%)",
-            "status": "+0.08 NEUTRAL (AKUMULASI)",
+            "status": "-0.27 BEARISH",
             "passed": false,
-            "note": "D1: +0.27 | H4: -0.12 | H1: -0.08 \u00b7 DI ATAS ZONA DEMAND (+11.6%, Menuju Zona)"
+            "note": "D1: -0.69 | H4: +0.01 | H1: +0.38 \u00b7 DI ATAS ZONA DEMAND (+0.8%)"
           },
           {
             "factor": "Filter Jebakan (Anti-Fakeout)",
@@ -236,7 +145,7 @@
           },
           {
             "factor": "Filter Lonjakan (Anti-Spike)",
-            "status": "AMAN (Z: 1.33x)",
+            "status": "AMAN (Z: 0.87x)",
             "passed": true,
             "note": "Harga bergerak dalam rentang rata-rata ATR."
           },
@@ -248,7 +157,80 @@
           },
           {
             "factor": "Rezim Kripto Live 24/7",
-            "status": "RISK-OFF (CRYPTO) (-0.62)",
+            "status": "RISK-OFF (CRYPTO) (-0.23)",
+            "passed": true,
+            "note": "Akhir pekan: memakai data live kripto & Fear/Greed (12/100), bukan penutupan Jumat saham."
+          },
+          {
+            "factor": "Katalis IPO Anthropic (Beta Dinamis)",
+            "status": "BULLISH (\u03b2=0.65)",
+            "passed": true,
+            "note": "Sentimen IPO Anthropic meningkatkan likuiditas & appetite sektor Bitcoin."
+          }
+        ]
+      },
+      "ETH/USD": {
+        "asset": "ETH/USD",
+        "price": 1463.75,
+        "changePct": -1.475690557300967,
+        "status": "WAIT_NO_TRADE",
+        "direction": "WAIT / NO TRADE",
+        "locked": false,
+        "conviction": 50,
+        "composite": -0.34,
+        "htfScore": -0.08,
+        "htfTrend": "NEUTRAL (AKUMULASI)",
+        "zone": "DI ATAS ZONA DEMAND (+9.4%, Menuju Zona)",
+        "levels": null,
+        "expiry": null,
+        "outcome": {
+          "status": "NO_TRADE",
+          "hitLevel": null,
+          "hitPrice": null,
+          "direction": null,
+          "levels": null,
+          "note": "Sinyal belum terkunci / tidak valid."
+        },
+        "outcomeStatus": "NO_TRADE",
+        "outcomeHitLevel": null,
+        "outcomeNote": "Sinyal belum terkunci / tidak valid.",
+        "filter": "WAIT / NO TRADE: Struktur HTF netral / fase akumulasi (Skor HTF: -0.08, batas \u00b10.20).",
+        "breakdown": {
+          "htf": -0.08,
+          "macro": -0.57,
+          "risk": -0.23,
+          "ipo": 0,
+          "momentum": -0.98,
+          "weekendCryptoMode": true
+        },
+        "checklist": [
+          {
+            "factor": "Skor HTF (D1 50% / H4 30% / H1 20%)",
+            "status": "-0.08 NEUTRAL (AKUMULASI)",
+            "passed": false,
+            "note": "D1: +0.24 | H4: -0.16 | H1: -0.76 \u00b7 DI ATAS ZONA DEMAND (+9.4%, Menuju Zona)"
+          },
+          {
+            "factor": "Filter Jebakan (Anti-Fakeout)",
+            "status": "TERPROTEKSI",
+            "passed": true,
+            "note": "Aman: Tidak ada indikasi fakeout."
+          },
+          {
+            "factor": "Filter Lonjakan (Anti-Spike)",
+            "status": "AMAN (Z: 0.98x)",
+            "passed": true,
+            "note": "Harga bergerak dalam rentang rata-rata ATR."
+          },
+          {
+            "factor": "Faktor Makro / Yield / ETF / News",
+            "status": "-0.57 (BEAR)",
+            "passed": true,
+            "note": "Skor Makro: -0.57 \u00b7 News general impact +0.00"
+          },
+          {
+            "factor": "Rezim Kripto Live 24/7",
+            "status": "RISK-OFF (CRYPTO) (-0.23)",
             "passed": true,
             "note": "Akhir pekan: memakai data live kripto & Fear/Greed (12/100), bukan penutupan Jumat saham."
           },

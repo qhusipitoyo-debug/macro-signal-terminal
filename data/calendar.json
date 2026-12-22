@@ -13221,6 +13221,15 @@
     "Actual": ""
   },
   {
+    "Date": "2026-12-23T02:00:00-05:00",
+    "Event": "German Import Prices m/m",
+    "Country": "EUR",
+    "Importance": 1,
+    "Forecast": "-0.4%",
+    "Previous": "1.8%",
+    "Actual": ""
+  },
+  {
     "Date": "2026-12-23T02:02:00-05:00",
     "Event": "Foreign Direct Investment ytd/y",
     "Country": "CNY",
@@ -13288,7 +13297,7 @@
     "Event": "Durable Goods Orders m/m",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "-0.5%",
+    "Forecast": "-0.7%",
     "Previous": "0.2%",
     "Actual": ""
   },
@@ -13324,7 +13333,7 @@
     "Event": "Crude Oil Inventories",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "",
+    "Forecast": "-0.9M",
     "Previous": "-2.1M",
     "Actual": ""
   },
@@ -13333,7 +13342,7 @@
     "Event": "Natural Gas Storage",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "",
+    "Forecast": "-100B",
     "Previous": "-55B",
     "Actual": ""
   },

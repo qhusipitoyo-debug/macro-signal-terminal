@@ -13230,15 +13230,6 @@
     "Actual": ""
   },
   {
-    "Date": "2026-12-23T02:02:00-05:00",
-    "Event": "Foreign Direct Investment ytd/y",
-    "Country": "CNY",
-    "Importance": 1,
-    "Forecast": "",
-    "Previous": "-2.4%",
-    "Actual": ""
-  },
-  {
     "Date": "2026-12-23T04:00:00-05:00",
     "Event": "UBS Economic Expectations",
     "Country": "CHF",
@@ -13371,6 +13362,15 @@
     "Importance": 3,
     "Forecast": "",
     "Previous": "",
+    "Actual": ""
+  },
+  {
+    "Date": "2026-12-24T02:02:00-05:00",
+    "Event": "Foreign Direct Investment ytd/y",
+    "Country": "CNY",
+    "Importance": 1,
+    "Forecast": "",
+    "Previous": "-2.4%",
     "Actual": ""
   },
   {

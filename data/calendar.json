@@ -13311,6 +13311,15 @@
     "Actual": ""
   },
   {
+    "Date": "2026-12-23T08:30:00-05:00",
+    "Event": "Unemployment Claims",
+    "Country": "USD",
+    "Importance": 1,
+    "Forecast": "190K",
+    "Previous": "181K",
+    "Actual": ""
+  },
+  {
     "Date": "2026-12-23T10:00:00-05:00",
     "Event": "New Home Sales",
     "Country": "USD",
@@ -13380,15 +13389,6 @@
     "Importance": 1,
     "Forecast": "",
     "Previous": "",
-    "Actual": ""
-  },
-  {
-    "Date": "2026-12-24T08:30:00-05:00",
-    "Event": "Unemployment Claims",
-    "Country": "USD",
-    "Importance": 1,
-    "Forecast": "190K",
-    "Previous": "181K",
     "Actual": ""
   },
   {

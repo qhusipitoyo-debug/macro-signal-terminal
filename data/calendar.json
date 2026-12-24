@@ -13365,21 +13365,12 @@
     "Actual": ""
   },
   {
-    "Date": "2026-12-23T20:05:00-05:00",
+    "Date": "2026-12-23T22:44:00-05:00",
     "Event": "BOJ Gov Ueda Speaks",
     "Country": "JPY",
     "Importance": 3,
     "Forecast": "",
     "Previous": "",
-    "Actual": ""
-  },
-  {
-    "Date": "2026-12-24T02:02:00-05:00",
-    "Event": "Foreign Direct Investment ytd/y",
-    "Country": "CNY",
-    "Importance": 1,
-    "Forecast": "",
-    "Previous": "-2.4%",
     "Actual": ""
   },
   {
@@ -13452,6 +13443,15 @@
     "Importance": 1,
     "Forecast": "",
     "Previous": "",
+    "Actual": ""
+  },
+  {
+    "Date": "2026-12-25T02:02:00-05:00",
+    "Event": "Foreign Direct Investment ytd/y",
+    "Country": "CNY",
+    "Importance": 1,
+    "Forecast": "",
+    "Previous": "-2.4%",
     "Actual": ""
   },
   {

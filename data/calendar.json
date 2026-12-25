@@ -13447,15 +13447,6 @@
   },
   {
     "Date": "2026-12-25T02:02:00-05:00",
-    "Event": "Foreign Direct Investment ytd/y",
-    "Country": "CNY",
-    "Importance": 1,
-    "Forecast": "",
-    "Previous": "-2.4%",
-    "Actual": ""
-  },
-  {
-    "Date": "2026-12-25T02:02:00-05:00",
     "Event": "German Bank Holiday",
     "Country": "EUR",
     "Importance": 1,
@@ -13479,6 +13470,15 @@
     "Importance": 1,
     "Forecast": "",
     "Previous": "",
+    "Actual": ""
+  },
+  {
+    "Date": "2026-12-25T04:00:00-05:00",
+    "Event": "Foreign Direct Investment ytd/y",
+    "Country": "CNY",
+    "Importance": 1,
+    "Forecast": "",
+    "Previous": "-2.4%",
     "Actual": ""
   },
   {

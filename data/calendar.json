@@ -13162,7 +13162,7 @@
     "Event": "Nationwide HPI m/m",
     "Country": "GBP",
     "Importance": 1,
-    "Forecast": "",
+    "Forecast": "-0.1%",
     "Previous": "-0.2%",
     "Actual": ""
   },
@@ -13207,7 +13207,7 @@
     "Event": "Chicago PMI",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "56.1",
+    "Forecast": "56.2",
     "Previous": "57.4",
     "Actual": ""
   },
@@ -13243,7 +13243,7 @@
     "Event": "Manufacturing PMI",
     "Country": "CNY",
     "Importance": 1,
-    "Forecast": "49.3",
+    "Forecast": "49.4",
     "Previous": "49.4",
     "Actual": ""
   },
@@ -13270,7 +13270,7 @@
     "Event": "Unemployment Claims",
     "Country": "USD",
     "Importance": 1,
-    "Forecast": "189K",
+    "Forecast": "188K",
     "Previous": "181K",
     "Actual": ""
   },

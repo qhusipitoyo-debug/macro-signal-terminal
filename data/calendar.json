@@ -13381,5 +13381,14 @@
     "Forecast": "",
     "Previous": "",
     "Actual": ""
+  },
+  {
+    "Date": "2027-01-02T09:00:00-05:00",
+    "Event": "President Trump Speaks",
+    "Country": "USD",
+    "Importance": 2,
+    "Forecast": "",
+    "Previous": "",
+    "Actual": ""
   }
 ]
